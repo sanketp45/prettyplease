@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pretty Please: change your site by clicking on it</title>
+<meta name="description" content="Click anything on your running site, change it in a design panel, and Claude Code writes the change into your code.">
+<meta property="og:title" content="Pretty Please: change your site by clicking on it">
+<meta property="og:description" content="Click anything on your running site, change it in a design panel, and Claude Code writes the change into your code.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cpath%20d%3D%27M10.5%2020C11%2013%2014%207.5%2021%204.5M22.5%2019C23%2013%2022.5%208.5%2021%204.5%27%20stroke%3D%27%231d6b3c%27%20stroke-width%3D%272.2%27%20fill%3D%27none%27%20stroke-linecap%3D%27round%27/%3E%3Cpath%20d%3D%27M21%204.5c3-2.6%206.6-2.4%209-.6-2.300%202.500-6%203-9%20.6z%27%20fill%3D%27%231d6b3c%27/%3E%3Ccircle%20cx%3D%279.500%27%20cy%3D%2723.500%27%20r%3D%276.500%27%20fill%3D%27%23cf1238%27/%3E%3Ccircle%20cx%3D%2723%27%20cy%3D%2722.500%27%20r%3D%276.500%27%20fill%3D%27%23cf1238%27/%3E%3Cpath%20d%3D%27M6.200%2022.300c.3-1.500%201.300-2.400%202.600-2.700M19.700%2021.300c.3-1.500%201.300-2.400%202.600-2.700%27%20stroke%3D%27%23fff%27%20stroke-width%3D%271.500%27%20fill%3D%27none%27%20stroke-linecap%3D%27round%27%20opacity%3D%27.8%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Geist+Mono:wght@400;500&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --color-canvas: #ffd3dc; --color-surface: #fff6f7; --color-box: #ffc3cf; --color-ink: #40091a; --color-quiet: #7a3448; --color-line: #efa9b8;
+  --color-cherry: #c20f34; --color-leaf: #1d6b3c; --color-select: #0a6fd6;
+  --space-xs: 4px; --space-sm: 8px; --space-md: 16px; --space-lg: 24px; --space-xl: 32px; --space-2xl: 48px; --space-3xl: 96px;
+  --radius-sm: 6px; --radius-md: 12px; --radius-lg: 20px;
+  --sans: "Hanken Grotesk", system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, Menlo, monospace; --display: "Bricolage Grotesque", "Hanken Grotesk", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { background: var(--color-canvas); color: var(--color-ink); font: 400 17px/1.55 var(--sans); padding-bottom: 88px; overflow-x: hidden; }
+a { color: inherit; text-underline-offset: 3px; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+:focus-visible { outline: 2px solid var(--color-select); outline-offset: 3px; }
+.wrap { width: min(1080px, 100% - 40px); margin-inline: auto; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: var(--space-lg) clamp(20px, 3vw, 40px); white-space: nowrap; }
+.logo { display: flex; align-items: center; gap: var(--space-sm); font: 800 22px/1 var(--display); letter-spacing: -.02em; text-decoration: none; }
+.logo svg { width: 32px; }
+.npm { font-size: 15px; text-decoration: none; padding-block: 10px; } .npm:hover { text-decoration: underline; }
+
+.hero { text-align: center; padding-top: clamp(40px, 5vw, 72px); width: min(1240px, 100% - 40px); }
+h1 { font: 800 clamp(48px, 7.6vw, 108px)/.94 var(--display); letter-spacing: -.035em; color: var(--color-cherry); }
+h1 span { display: inline-block; }
+.hero p { font-size: clamp(18px, 1.6vw, 20px); line-height: 1.5; max-width: 34em; margin: 28px auto 0; text-wrap: balance; }
+.cmd { display: inline-flex; align-items: center; gap: var(--space-lg); margin-top: 40px; padding: 6px 6px 6px 26px; background: var(--color-surface); border-radius: 99px; font: 500 15px/1 var(--mono); max-width: 100%; }
+.cmd button { font: 600 16px/1 var(--sans); min-height: 48px; min-width: 104px; padding-inline: 22px; border-radius: 99px; background: var(--color-cherry); color: #fff; }
+.cmd button:hover { background: #a30b2a; }
+.works { margin-top: 16px; font-size: 15px; color: var(--color-quiet); }
+
+/* ---------- the browser window, playing by itself ---------- */
+.window-top { position: relative; margin-top: clamp(104px, 9vw, 128px); }
+.cherry { position: absolute; width: 68px; left: 50%; margin-left: -34px; bottom: calc(100% - 3px); rotate: -4deg; }
+/* the app rises out of the line, so only its top half shows */
+.rise { border-bottom: 1px solid var(--color-line); } .rise .wrap { width: min(1240px, 100% - 40px); } .rise .window { border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+.window { overflow: hidden; background: #fffdf9; border-radius: var(--radius-lg); border: 1px solid var(--color-line); }
+.bar { display: flex; align-items: center; height: 44px; padding-inline: 16px; background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
+.bar i { width: 11px; height: 11px; border-radius: 50%; background: var(--color-line); margin-right: 7px; }
+.bar span { margin-inline: auto; font: 400 13px/1 var(--mono); color: var(--color-quiet); translate: -6px; }
+.play { font-size: 14px; font-weight: 600; min-height: 32px; padding-inline: 10px; border-radius: 6px; } .play:hover { background: var(--color-canvas); }
+.live { position: relative; overflow: hidden; } .live iframe { display: block; border: 0; transform-origin: 0 0; background: #fff; }
+.caption { text-align: center; margin-top: var(--space-lg); color: var(--color-quiet); }
+.caption button { font-weight: 600; color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; min-height: 32px; }
+
+/* ---------- what it does ---------- */
+section { padding-top: clamp(88px, 12vw, 152px); }
+h2 { font: 800 clamp(34px, 4.8vw, 58px)/1.02 var(--display); letter-spacing: -.035em; text-align: center; text-wrap: balance; }
+.plain { --color-card: #ffbdca; margin-top: clamp(24px, 4vw, 56px); } .plain h2, .last h2 { color: var(--color-cherry); }
+.plain section { padding-top: clamp(80px, 10vw, 136px); } .plain section + section { margin-top: clamp(80px, 10vw, 136px); border-top: 1px solid var(--color-line); }
+.show > p { max-width: 34em; margin: 20px auto 0; text-align: center; font-size: 18px; color: var(--color-quiet); text-wrap: balance; }
+.card { background: var(--color-card); border-radius: var(--radius-md); padding: 64px; margin-top: clamp(40px, 5vw, 64px); }
+.card .live { max-width: 952px; margin-inline: auto; border: 1px solid var(--color-line); border-radius: var(--radius-md); }
+
+/* ---------- questions ---------- */
+.faq { max-width: 760px; margin: clamp(32px, 4vw, 56px) auto 0; }
+details { border-top: 1px solid var(--color-line); } details:last-child { border-bottom: 1px solid var(--color-line); }
+summary { cursor: pointer; font-weight: 600; font-size: 19px; padding-block: 19px; list-style: none; display: flex; justify-content: space-between; gap: var(--space-md); }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; font: 400 20px/1.3 var(--mono); color: var(--color-quiet); } details[open] summary::after { content: "\2212"; }
+details > div { padding-bottom: var(--space-lg); max-width: 62ch; } details > div > * + * { margin-top: var(--space-md); }
+code { font: 500 .88em var(--mono); background: #ffb9c7; padding: 2px 6px; border-radius: 5px; overflow-wrap: anywhere; }
+details pre { font: 400 14px/1.7 var(--mono); background: #350715; color: #ffdbe2; padding: var(--space-md); border-radius: 8px; overflow-x: auto; }
+.last { text-align: center; } .last svg { width: 72px; margin-bottom: 12px; }
+
+footer { display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; flex-wrap: wrap; margin-top: clamp(88px, 12vw, 152px); padding: var(--space-lg) clamp(20px, 3vw, 40px); font-size: 15px; color: var(--color-quiet); }
+.me { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; font-size: 16px; color: var(--color-ink); text-decoration: none; }
+.me svg { width: 22px; } .me:hover { text-decoration: underline; }
+
+@media (max-width: 900px) { .card { padding: 32px; } }
+@media (max-width: 600px) { .card { padding: 12px; } }
+@media (max-width: 480px) { .cmd { display: flex; flex-direction: column; align-items: stretch; gap: 0; border-radius: 20px; padding: 6px; font-size: clamp(12px, 3.9vw, 15px); } .cmd span { padding: 16px 8px 14px; } .cmd button { border-radius: 15px; } }
+/* plain linear fade as things come into view */
+.fade { opacity: 0; transform: translateY(20px); transition: opacity .6s linear, transform .6s linear; } .fade.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; } }
+</style>
+</head>
+<body id="top">
+<header>
+  <a class="logo" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10.5 20C11 13 14 7.5 21 4.5M22.5 19C23 13 22.5 8.5 21 4.5" stroke="#1d6b3c" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M21 4.5c3-2.6 6.6-2.4 9-.6-2.300 2.500-6 3-9 .6z" fill="#1d6b3c"/><circle cx="9.500" cy="23.500" r="6.500" fill="#cf1238"/><circle cx="23" cy="22.500" r="6.500" fill="#cf1238"/><path d="M6.200 22.300c.3-1.500 1.300-2.400 2.600-2.700M19.700 21.300c.3-1.500 1.300-2.400 2.600-2.700" stroke="#fff" stroke-width="1.500" fill="none" stroke-linecap="round" opacity=".8"/></svg>Pretty Please</a>
+  <a class="npm" href="https://www.npmjs.com/package/@sanketp45/prettyplease">See it on npm</a>
+</header>
+<main>
+  <div class="wrap hero">
+    <h1><span>Make it pretty,</span> <span>please.</span></h1>
+    <p>Click anything on your running site and change it in a panel that works like your design tool. Claude Code writes the change into your files.</p>
+    <div class="cmd"><span>npx @sanketp45/prettyplease</span><button data-copy="npx @sanketp45/prettyplease">Copy</button></div>
+    <div class="works">For React sites on Vite and Next.js</div>
+  </div>
+
+  <div class="rise"><div class="wrap">
+    <div class="window-top"><svg class="cherry" viewBox="0 0 32 32" aria-hidden="true"><path d="M10.5 20C11 13 14 7.5 21 4.5M22.5 19C23 13 22.5 8.5 21 4.5" stroke="#1d6b3c" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M21 4.5c3-2.6 6.6-2.4 9-.6-2.300 2.500-6 3-9 .6z" fill="#1d6b3c"/><circle cx="9.500" cy="23.500" r="6.500" fill="#cf1238"/><circle cx="23" cy="22.500" r="6.500" fill="#cf1238"/><path d="M6.200 22.300c.3-1.500 1.300-2.400 2.600-2.700M19.700 21.300c.3-1.500 1.300-2.400 2.600-2.700" stroke="#fff" stroke-width="1.500" fill="none" stroke-linecap="round" opacity=".8"/></svg>
+      <div class="window"><div class="bar"><i></i><i></i><i></i><span>localhost:3000</span><button class="play" id="play">Pause</button></div><div class="live" data-h="640"><iframe src="demo.html?s=0&amp;v=14" title="Demo: changing weight, colour and corners on a dashboard"></iframe></div></div>
+    </div></div></div>
+  <div class="wrap">
+    <p class="caption">Weight, colour, corners: all from your own design system. This is the real panel, so try it, or <button id="try">edit this page</button>.</p>
+  </div>
+
+  <div class="plain" id="how">
+  <section class="wrap show">
+    <h2>Change it once, everywhere.</h2><p>Change one card and the others like it are outlined. Keep it to that one, or change them all together.</p>
+    <div class="card"><div class="live" data-h="600"><iframe src="demo.html?s=1&amp;v=14" title="Demo: Change it once, everywhere" loading="lazy"></iframe></div></div>
+  </section>
+  <section class="wrap show">
+    <h2>Stay in your design system.</h2><p>Type a value that isn’t in it and you get a warning. Then pick the right one from your own list.</p>
+    <div class="card"><div class="live" data-h="600"><iframe src="demo.html?s=2&amp;v=14" title="Demo: Stay in your design system" loading="lazy"></iframe></div></div>
+  </section>
+  <section class="wrap" id="questions">
+    <h2>Questions</h2>
+    <div class="faq">
+      <details open><summary>How do I start?</summary><div><p>Run <code>npx @sanketp45/prettyplease</code> in your website’s folder. It finds out whether you use Vite or Next.js, installs itself and updates your settings file.</p><p>Then start your site the way you always do, often <code>npm run dev</code>, and click <strong>Edit</strong> at the bottom. If the site was already running, restart it.</p></div></details>
+      <details><summary>What do I need?</summary><div><p>A React site on Vite 6 or later, or Next.js 15.3 or later, and Node 20 or later. You also need Claude Code installed and signed in. Pretty Please has been tested on a Mac with Chrome so far.</p></div></details>
+        <details><summary>Does it cost anything?</summary><div><p>Pretty Please is free. Each change uses your own Claude Code account and counts towards its usage.</p></div></details>
+        <details><summary>What can Claude see and do?</summary><div><p>It can read and edit files in your project. It can’t run commands or browse the web, and it’s blocked from <code>.env</code> files. Your request and the code it reads go to Anthropic through your account.</p></div></details>
+        <details><summary>What if I don’t like a change?</summary><div><p>Press Undo. It only puts back what Claude wrote, so your own edits stay. Undo is forgotten when you restart the site, so commit your work before a long session.</p></div></details>
+        <details><summary>How do I remove it?</summary><div><pre>npx @sanketp45/prettyplease remove</pre><p>This takes out the package and the lines it added to your settings.</p></div></details>
+        <details><summary>Can I set it up by hand?</summary><div><p>Yes. Run <code>npm install -D @sanketp45/prettyplease</code>, then add it to your settings.</p><pre>// vite.config.js
+import prettyPlease from "@sanketp45/prettyplease/vite";
+export default defineConfig({
+  plugins: [prettyPlease(), react()],
+});
+
+// next.config.mjs
+import withPrettyPlease from "@sanketp45/prettyplease/next";
+export default withPrettyPlease({ /* your settings */ });</pre><p>Next.js 15 also needs a file called <code>instrumentation-client.js</code> with <code>import "@sanketp45/prettyplease/next-client";</code> in it.</p></div></details>
+    </div>
+  </section>
+  </div>
+
+  <section class="wrap last">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10.5 20C11 13 14 7.5 21 4.5M22.5 19C23 13 22.5 8.5 21 4.5" stroke="#1d6b3c" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M21 4.5c3-2.6 6.6-2.4 9-.6-2.300 2.500-6 3-9 .6z" fill="#1d6b3c"/><circle cx="9.500" cy="23.500" r="6.500" fill="#cf1238"/><circle cx="23" cy="22.500" r="6.500" fill="#cf1238"/><path d="M6.200 22.300c.3-1.500 1.300-2.400 2.600-2.700M19.700 21.300c.3-1.500 1.300-2.400 2.600-2.700" stroke="#fff" stroke-width="1.500" fill="none" stroke-linecap="round" opacity=".8"/></svg>
+    <h2>Go on. Ask nicely.</h2>
+    <div class="cmd"><span>npx @sanketp45/prettyplease</span><button data-copy="npx @sanketp45/prettyplease">Copy</button></div>
+  </section>
+</main>
+<footer>
+  <a class="me" href="https://www.linkedin.com/in/sanket-sugaonkar-169646108/" target="_blank" rel="noopener" aria-label="Sanket Sugaonkar on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.450 20.450h-3.560v-5.570c0-1.330-.020-3.040-1.850-3.040-1.850 0-2.140 1.450-2.140 2.940v5.670H9.350V9h3.410v1.560h.050c.480-.900 1.640-1.850 3.370-1.850 3.600 0 4.270 2.370 4.270 5.460zM5.340 7.430a2.060 2.060 0 1 1 0-4.130 2.060 2.060 0 0 1 0 4.130zM7.120 20.450H3.560V9h3.560zM22.220 0H1.770C.790 0 0 .770 0 1.730v20.540C0 23.230.790 24 1.770 24h20.450c.980 0 1.780-.770 1.780-1.730V1.730C24 .770 23.200 0 22.220 0z"/></svg>Sanket Sugaonkar</a>
+  <span>Photos from Unsplash. An independent project, not made by Anthropic.</span>
+</footer>
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const frames = $$(".live iframe"), playBtn = $("#play");
+
+// Each demo is a small page of its own. On narrow screens it is drawn at a readable width and scaled to fit.
+function fit() {
+  for (const f of frames) {
+    const box = f.parentElement, w = box.clientWidth, least = w >= 640 ? (f === frames[0] ? 800 : 744) : 560, k = Math.min(1, w / least), h = +box.dataset.h;
+    Object.assign(f.style, { width: `${w / k}px`, height: `${h}px`, transform: k < 1 ? `scale(${k})` : "" }); box.style.height = `${h * k}px`;
+  }
+}
+fit(); addEventListener("resize", fit);
+
+let playingNow = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const label = () => (playBtn.textContent = playingNow ? "Pause" : "Play");
+function play(on) { playingNow = on; for (const f of frames) f.contentWindow.player?.(on); label(); }
+playBtn.addEventListener("click", () => play(!playingNow));
+addEventListener("message", (e) => { if (e.origin === location.origin && e.data === "taken" && e.source === frames[0].contentWindow) { playingNow = false; label(); } });
+for (const f of frames) f.addEventListener("load", () => { if (!playingNow) f.contentWindow.player?.(false); });
+label();
+
+const fades = new IntersectionObserver((list) => {
+  let n = 0;
+  for (const e of list) if (e.isIntersecting) { e.target.style.transitionDelay = `${n++ * 120}ms`; e.target.classList.add("in"); fades.unobserve(e.target); }
+}, { threshold: 0.08 });
+if (playingNow) for (const el of $$(".hero h1 span, .hero p, .hero .cmd, .hero .works, .window-top, .caption, .plain h2, .show > p, .card, details, .last > *")) { el.classList.add("fade"); fades.observe(el); }
+
+for (const b of $$("[data-copy]")) b.addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; } catch { b.textContent = "Press ⌘C"; getSelection().selectAllChildren(b.previousElementSibling); }
+  setTimeout(() => (b.textContent = "Copy"), 1600);
+});
+// The demos stand still while someone edits this page for real.
+$("#try").addEventListener("click", () => {
+  play(false);
+  if (window.__prettyplease) return window.__prettyplease.toggle(true);
+  document.body.append(Object.assign(document.createElement("script"), { src: "panel.js", onload: () => window.__prettyplease.toggle(true) }));
+});
+addEventListener("click", (e) => { if (e.isTrusted && e.composedPath().some((n) => n.localName === "pretty-please-root")) play(false); }, true);
+</script>
+</body>
+</html>

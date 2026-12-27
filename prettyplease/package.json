@@ -1,0 +1,71 @@
+{
+  "name": "@sanketp45/prettyplease",
+  "version": "0.5.3",
+  "description": "Click anything on your running React site, change it in a design panel, and Claude Code writes it into your code. For Vite and Next.js. Dev only.",
+  "license": "MIT",
+  "keywords": [
+    "design",
+    "designers",
+    "visual-editor",
+    "css",
+    "tailwind",
+    "design-tokens",
+    "react",
+    "vite",
+    "nextjs",
+    "claude",
+    "claude-code",
+    "devtools"
+  ],
+  "type": "module",
+  "exports": {
+    "./vite": {
+      "types": "./vite.d.ts",
+      "default": "./vite.js"
+    },
+    "./next": {
+      "types": "./next.d.ts",
+      "default": "./next.js"
+    },
+    "./next-client": {
+      "types": "./next-client.d.ts",
+      "default": "./next-client.js"
+    }
+  },
+  "files": [
+    "cli.js",
+    "setup-config.js",
+    "core.js",
+    "vite.js",
+    "vite.d.ts",
+    "next.js",
+    "next.d.ts",
+    "next-client.js",
+    "next-client.d.ts",
+    "panel.js",
+    "README.md",
+    "LICENSE",
+    "screenshot.jpg"
+  ],
+  "peerDependencies": {
+    "next": ">=15.3",
+    "vite": ">=6"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "peerDependenciesMeta": {
+    "next": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    }
+  },
+  "bin": {
+    "prettyplease": "cli.js"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

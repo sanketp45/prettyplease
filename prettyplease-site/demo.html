@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Demo: a rota app, with Pretty Please running on it</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://images.unsplash.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --color-paper: #ffffff; --color-coal: #262626; --color-mist: #f6f6f5; --color-fog: #e9e9e7; --color-stone: #dcdcd9; --color-sky: #dce5f0; --color-sage: #dbe7dc; --color-sand: #f0e6d5; --color-ink: #1a1a1a; --color-soft: #5c5c5a; --line: #e6e6e4;
+  --font-body: "Hanken Grotesk", system-ui, sans-serif; --font-display: "Fraunces", Georgia, serif;
+  --radius-sm: 4px; --radius-md: 12px; --radius-lg: 28px;
+  --spacing-xs: 4px; --spacing-sm: 8px; --spacing-md: 16px; --spacing-lg: 24px; --spacing-xl: 32px;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; }
+body { background: var(--color-paper); color: var(--color-ink); font: 400 16px/1.5 "Hanken Grotesk", system-ui, sans-serif; }
+img { display: block; width: 100%; object-fit: cover; pointer-events: none; }
+a { color: inherit; text-decoration: none; }
+h1, h2 { font-weight: 700; letter-spacing: -.04em; line-height: 1.05; }
+h3 { font-weight: 600; font-size: 18px; line-height: 1.25; }
+.scene { display: none; height: 100%; position: relative; }
+.scene[data-on] { display: block; }
+.home { font-size: 14px; } .home[data-on] { display: flex; } .side { width: 208px; flex: none; background: var(--color-mist); border-right: 1px solid var(--line); padding: 14px 12px; display: flex; flex-direction: column; } .side svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.who { display: flex; align-items: center; gap: 9px; padding: 0 6px 12px; } .home i { font: 600 11px/26px "Hanken Grotesk", sans-serif; width: 26px; height: 26px; border-radius: 6px; background: var(--color-coal); color: #fff; text-align: center; flex: none; } .who b { font-weight: 600; }
+.find { display: flex; align-items: center; gap: 8px; background: var(--color-paper); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; color: var(--color-soft); margin-bottom: 10px; } kbd { font: 500 12px/1 "Hanken Grotesk", sans-serif; margin-left: auto; }
+.side a { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 6px; } .side a.here { background: var(--color-fog); font-weight: 600; } .side mark { margin-left: auto; background: var(--color-coal); color: #fff; font-size: 12px; font-weight: 600; line-height: 18px; min-width: 18px; text-align: center; border-radius: 9px; } .side h4 { font-size: 13px; font-weight: 500; color: var(--color-soft); padding: 16px 8px 6px; } .low { margin-top: auto; }
+.home main { flex: 1; min-width: 0; } .bar-top { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 24px; border-bottom: 1px solid var(--line); } .bar-top b { font-weight: 600; margin-right: auto; } .bar-top .button { padding: 7px 14px; border-radius: 6px; } .bar-top i { border-radius: 50%; background: var(--color-fog); color: var(--color-coal); }
+.body { padding: 24px; } .body > p { color: var(--color-soft); } .body h2 { font-size: 32px; font-weight: 400; letter-spacing: -.03em; margin-top: 2px; } .hours { transition: background-color .3s linear, border-radius .3s linear; }
+.nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 20px; } .num { background: var(--color-paper); border: 1px solid var(--line); border-radius: 4px; padding: 16px; transition: padding .3s linear, background-color .3s linear; } .num h3 { font-size: 14px; font-weight: 500; } .num strong { font-size: 32px; margin-top: 4px; } .num p { color: var(--color-soft); font-size: 13px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; } .box { background: var(--color-paper); border: 1px solid var(--line); border-radius: 4px; padding: 16px; min-height: 280px; } .box h3 { font-size: 15px; }
+.bars { height: 220px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 14px; align-items: end; margin-top: 12px; } .bars span { text-align: center; font-size: 13px; color: var(--color-soft); } .bars b { color: var(--color-ink); font-weight: 600; } .bars u { display: block; height: calc(var(--n) * 5px); background: var(--color-coal); border-radius: 4px 4px 0 0; margin-block: 3px 5px; }
+.wages { width: 100%; margin-top: 16px; } .wages .grid { stroke: var(--line); fill: none; } .wages polygon { fill: var(--color-fog); opacity: .45; } .wages polyline { fill: none; stroke: var(--color-coal); stroke-width: 2.5; stroke-linejoin: round; } .wages circle { fill: var(--color-paper); stroke: var(--color-coal); stroke-width: 2.5; } .wages text { font-size: 13px; fill: var(--color-soft); text-anchor: middle; }
+.button { display: inline-block; background: var(--color-coal); color: #fff; font-weight: 600; padding: 12px 24px; border-radius: 4px; }
+strong { display: block; font-size: 36px; line-height: 1.1; letter-spacing: -.04em; margin-top: 8px; }
+nav { display: flex; align-items: baseline; gap: 28px; padding: 22px 32px; font-size: 15px; } nav b { font-weight: 700; font-size: 20px; letter-spacing: -.02em; margin-right: auto; }
+.site nav b, .class h3 { font-family: var(--font-display); } .site h2 { font-family: var(--font-display); font-size: 46px; padding: 8px 32px 0; } .site > p { padding: 10px 32px 18px; color: var(--color-soft); } .site > .button { margin-left: 32px; }
+.row { display: grid; grid-template-columns: repeat(3, minmax(224px, 1fr)); gap: 16px; padding: 28px 32px 0; align-items: start; }
+.class { background: var(--color-mist); border-radius: 4px; padding: 16px; transition: border-radius .3s linear, background-color .3s linear; } .class img { height: 176px; border-radius: 2px; } .class h3 { margin-top: 16px; } .class p { color: var(--color-soft); font-size: 15px; }
+
+.dash { position: relative; padding: 44px 12px; } .stats { display: flex; flex-direction: column; gap: 12px; width: 188px; } .stat { background: var(--color-mist); border-radius: 4px; padding: 16px; transition: border-radius .3s linear; } .stat h3 { font-size: 15px; } .stat p { color: var(--color-soft); font-size: 14px; }
+.app { position: absolute; left: 224px; top: 44px; width: 860px; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 13px; line-height: 1.3; }
+.app header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; font-size: 15px; } .app header b { font-weight: 600; } .app header i { font-style: normal; font-size: 12px; color: var(--color-soft); background: var(--color-mist); border-radius: 4px; padding: 3px 7px; } .app header u { text-decoration: none; margin-left: 170px; background: var(--color-coal); color: #fff; border-radius: 6px; padding: 7px 12px; font-size: 13px; font-weight: 600; }
+.app table { border-collapse: collapse; width: 100%; table-layout: fixed; } .app th, .app td { border-top: 1px solid var(--line); border-left: 1px solid var(--line); height: 54px; padding: 4px; text-align: left; vertical-align: middle; } .app th { font-weight: 600; padding-left: 12px; border-left: 0; } .app tr:first-child th { height: 38px; font-weight: 500; color: var(--color-soft); } .app tr:first-child th + th { border-left: 1px solid var(--line); padding-left: 8px; } .app th small { display: block; font-size: 12px; font-weight: 400; color: var(--color-soft); }
+.app span { display: block; height: 44px; border-radius: 5px; padding: 5px 7px; font-size: 12px; } .app span b { display: block; font-weight: 600; font-size: 13px; }
+.bar { background: var(--color-sky); color: #2f3a4a; } .kitchen { background: var(--color-sand); color: #4d4030; } .floor { background: var(--color-sage); color: #2f4335; } .holiday { background: repeating-linear-gradient(135deg, #f4f4f6 0 5px, #e9e9ee 5px 10px); color: #55555c; } .open span { background: #fff; border: 1.5px dashed #b9b9c2; color: #3a3a40; } .open th { color: var(--color-coal); }
+@media (max-width: 1000px) { .side { display: none; } }
+@media (max-width: 700px) { .nums { grid-template-columns: repeat(2, 200px); } .two { grid-template-columns: 1fr; } }
+#ptr { position: fixed; left: 0; top: 0; width: 26px; z-index: 2147483647; pointer-events: none; opacity: 0; transition: transform .7s cubic-bezier(.3,.1,.2,1), opacity .3s; } #ptr[data-on] { opacity: 1; } #ptr[data-down] svg { scale: .82; } #ptr svg { display: block; transition: scale .12s; transform-origin: 0 0; }
+</style>
+<style id="applied"></style>
+</head>
+<body>
+<div class="scene home" data-s="0">
+  <aside class="side"><div class="who"><i>CC</i><b>The Corner Café</b></div><div class="find"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="8" cy="8" r="4.500"/><path d="m11.500 11.500 3.500 3.500"/></svg>Search<kbd>⌘K</kbd></div>
+    <a class=here><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 8.500 9 3.500l6 5V15H3z"/><path d="M7.500 15v-4h3v4"/></svg>Home</a><a><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="3" y="4" width="12" height="11" rx="1.500"/><path d="M3 7.500h12M6.500 2.500V5M11.500 2.500V5"/></svg>Rota</a><a><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6.200"/><path d="M9 5.500V9l2.300 1.500"/></svg>Timesheets<mark>2</mark></a><a><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="7" cy="6.500" r="2.500"/><path d="M2.500 14.500c0-2.600 2-4 4.500-4s4.500 1.400 4.500 4M11.500 4.300a2.500 2.500 0 0 1 0 4.500M13 10.900c1.600.5 2.500 1.800 2.500 3.600"/></svg>Team</a><a><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 4h12v8.500H8L5 15v-2.500H3z"/></svg>Messages</a><h4>Workspace</h4><a><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.500 8v7h11V8M2.500 7.500 4 3h10l1.500 4.500z"/></svg>Shops</a><a><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="3"/><path d="M9 2v1.500M9 14.500V16M2 9h1.500M14.500 9H16M4 4l1 1M13 13l1 1M14 4l-1 1M5 13l-1 1"/></svg>Holidays</a><a><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2.500" y="4.500" width="13" height="9" rx="1.500"/><circle cx="9" cy="9" r="2"/></svg>Payroll</a><a><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M5 2.500h5.500L14 6v9.500H5z"/><path d="M10 2.500V6.500h4M7.500 9.500h4M7.500 12h4"/></svg>Documents</a>
+    <div class="low"><a><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3v12h12M6.500 12V9M9.500 12V5.500M12.500 12V8"/></svg>Reports</a><a><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6.200"/><path d="M7.200 7.200c.2-2.300 3.700-2.200 3.600 0 0 1.400-1.800 1.500-1.800 2.900M9 12.300v.1"/></svg>Help</a></div></aside>
+  <main><div class="bar-top"><b>Home</b><a class="button">Publish rota</a><i>AO</i></div>
+    <div class="body"><p>Monday, 5 October</p><h2>Good morning, Amara.</h2>
+      <div class="nums"><article class="num"><h3>Hours planned</h3><strong>193</strong><p>7 fewer than last week</p></article><article class="num"><h3>Wage bill</h3><strong>£2,397</strong><p>£103 under budget</p></article><article class="num"><h3>Open shifts</h3><strong>2</strong><p>Thursday and Saturday</p></article><article class="num"><h3>On holiday</h3><strong>1</strong><p>Dev, until Thursday</p></article></div>
+      <div class="two"><section class="box hours"><h3>Hours each day</h3><div class="bars"><span><b>30</b><u style="--n:30"></u>Mon</span><span><b>32</b><u style="--n:32"></u>Tue</span><span><b>30</b><u style="--n:30"></u>Wed</span><span><b>24</b><u style="--n:24"></u>Thu</span><span><b>32</b><u style="--n:32"></u>Fri</span><span><b>24</b><u style="--n:24"></u>Sat</span><span><b>21</b><u style="--n:21"></u>Sun</span></div></section><section class="box"><h3>Wages, last 6 weeks</h3><svg class="wages" viewBox="0 0 460 190" role="img" aria-label="Weekly wages for six weeks"><path d="M20 30h420M20 90h420M20 150h420" class="grid"/><polygon points="20,150 20,129 104,85 188,105 272,42 356,30 440,65 440,150"/><polyline points="20,129 104,85 188,105 272,42 356,30 440,65"/><circle cx="20" cy="129" r="4"/><circle cx="104" cy="85" r="4"/><circle cx="188" cy="105" r="4"/><circle cx="272" cy="42" r="4"/><circle cx="356" cy="30" r="4"/><circle cx="440" cy="65" r="4"/><text x="20" y="176">31 Aug</text><text x="104" y="176">7 Sep</text><text x="188" y="176">14 Sep</text><text x="272" y="176">21 Sep</text><text x="356" y="176">28 Sep</text><text x="440" y="176">5 Oct</text></svg></section></div>
+      <div class="two"><section class="box"><h3>Timesheets to check</h3></section><section class="box"><h3>Open shifts</h3></section></div>
+    </div></main>
+</div>
+<div class="scene site" data-s="1"><nav><b>Rotabird</b><a>Product</a><a>Pricing</a><a>Log in</a></nav>
+  <h2>Next week’s rota, done by lunch</h2><p>Plan shifts, fill gaps and let your team swap days.</p><a class="button">Start for free</a>
+  <div class="row">
+    <article class="class"><img src="https://images.unsplash.com/photo-1507915135761-41a0a222c709?w=480&h=420&fit=crop&q=75" alt="A barista pouring a coffee"><h3>Cafés</h3><p>Cover the morning rush</p></article>
+    <article class="class"><img src="https://images.unsplash.com/photo-1711672284661-bd70e38f31b2?w=480&h=420&fit=crop&q=75" alt="Loaves on a bakery counter"><h3>Bakeries</h3><p>Start at 4am, plan by noon</p></article>
+    <article class="class"><img src="https://images.unsplash.com/photo-1589244159943-460088ed5c92?w=480&h=420&fit=crop&q=75" alt="Buckets of pink flowers outside a shop"><h3>Florists</h3><p>Extra hands for the weekend</p></article>
+  </div>
+</div>
+<div class="scene dash" data-s="2"><div class="app"><header><b>Week of 5 October</b><i>Draft</i><u>Publish rota</u></header><table><tr><th>The Corner Café</th><th>Mon 5</th><th>Tue 6</th><th>Wed 7</th><th>Thu 8</th><th>Fri 9</th><th>Sat 10</th><th>Sun 11</th></tr><tr><th>Amara O.<small>32 h</small></th><td><span class="bar"><b>7–3</b>Bar</span></td><td><span class="bar"><b>7–3</b>Bar</span></td><td></td><td><span class="bar"><b>7–3</b>Bar</span></td><td><span class="bar"><b>7–3</b>Bar</span></td><td></td><td></td></tr><tr><th>Ben T.<small>24 h</small></th><td></td><td><span class="floor"><b>11–7</b>Floor</span></td><td><span class="floor"><b>11–7</b>Floor</span></td><td></td><td></td><td><span class="floor"><b>11–7</b>Floor</span></td><td></td></tr><tr><th>Chloe R.<small>40 h</small></th><td><span class="kitchen"><b>6–2</b>Kitchen</span></td><td><span class="kitchen"><b>6–2</b>Kitchen</span></td><td><span class="kitchen"><b>6–2</b>Kitchen</span></td><td><span class="kitchen"><b>6–2</b>Kitchen</span></td><td><span class="kitchen"><b>6–2</b>Kitchen</span></td><td></td><td></td></tr><tr><th>Dev P.<small>16 h</small></th><td></td><td></td><td><span class="holiday"><b>Holiday</b></span></td><td><span class="holiday"><b>Holiday</b></span></td><td><span class="bar"><b>12–8</b>Bar</span></td><td><span class="bar"><b>12–8</b>Bar</span></td><td></td></tr><tr><th>Ellie M.<small>31 h</small></th><td><span class="floor"><b>11–7</b>Floor</span></td><td></td><td></td><td><span class="floor"><b>11–7</b>Floor</span></td><td><span class="floor"><b>11–7</b>Floor</span></td><td></td><td><span class="floor"><b>9–4</b>Floor</span></td></tr><tr><th>Farid K.<small>32 h</small></th><td></td><td><span class="kitchen"><b>8–4</b>Kitchen</span></td><td><span class="kitchen"><b>8–4</b>Kitchen</span></td><td></td><td></td><td><span class="kitchen"><b>8–4</b>Kitchen</span></td><td><span class="kitchen"><b>8–4</b>Kitchen</span></td></tr><tr><th>Grace L.<small>18 h</small></th><td><span class="bar"><b>3–9</b>Bar</span></td><td></td><td><span class="bar"><b>3–9</b>Bar</span></td><td></td><td></td><td></td><td><span class="bar"><b>10–4</b>Bar</span></td></tr><tr class=open><th>Open shifts<small>2</small></th><td></td><td></td><td></td><td><span class="bar"><b>3–9</b>Bar</span></td><td></td><td><span class="floor"><b>7–3</b>Floor</span></td><td></td></tr></table></div><div class="stats">
+  <article class="stat"><h3>Hours planned</h3><strong>193</strong><p>7 fewer than last week</p></article>
+  <article class="stat"><h3>Wage bill</h3><strong>£2,397</strong><p>£103 under budget</p></article>
+  <article class="stat"><h3>Open shifts</h3><strong>2</strong><p>Thursday and Saturday</p></article>
+</div></div>
+<div id="ptr"><svg viewBox="0 0 24 24"><path d="M5 2.500l14.500 9.300-6.600 1.300-3.300 6.200z" fill="#111" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/></svg></div>
+<script>
+// The panel below is the real one from the package. Only the step that writes to files is stood in for here,
+// so "Apply to code" changes this page and nothing else.
+const scene = new URLSearchParams(location.search).get("s") || "0";
+const page = document.querySelector(`[data-s="${scene}"]`); page.toggleAttribute("data-on", true);
+document.querySelectorAll(".scene:not([data-on])").forEach((s) => s.remove());
+const applied = document.querySelector("#applied"), parts = [...page.querySelectorAll("*")];
+parts.forEach((p, i) => (p.dataset.p = i));
+const twins = (el) => parts.filter((p) => p.tagName === el.tagName && el.className && p.className === el.className);
+let job = null, history = [];
+const FILES = ["Home.jsx", "PhotoCard.jsx", "StatCard.jsx"];
+window.__prettypleaseKey = "demo";
+const real = window.fetch;
+window.fetch = async (url, init) => {
+  if (!String(url).startsWith("/__prettyplease/")) return real(url, init);
+  const what = String(url).split("/").pop(), body = init?.body ? JSON.parse(init.body) : {};
+  const say = (d) => new Response(JSON.stringify(d), { headers: { "content-type": "application/json" } });
+  if (what === "where") return say(body.places.map(() => ({ found: [], notYours: [] })));
+  if (what === "apply") {
+    const all = /Make the same change to each/.test(body.prompt); let css = "", n = 0;
+    for (const p of parts) { const s = p.getAttribute("style"); if (!s || p.localName === "u") continue; for (const t of all ? twins(p) : [p]) { css += `[data-p="${t.dataset.p}"]{${s.replace(/\s*!important/g, "").replace(/;|$/g, " !important;").replace(/;\s*!important;/g, ";")}}`; n++; } }
+    const id = Date.now(); job = { id, state: "running" };
+    setTimeout(() => { if (job?.id !== id || job.state !== "running") return; history.push(applied.textContent); applied.textContent += css; job = { id, state: "done", files: [FILES[scene]], message: n > 1 ? `Changed all ${n} the same way.` : "Changed just the one you picked." }; }, 1300);
+  }
+  if (what === "stop") job = { ...job, state: "stopped" };
+  if (what === "undo") { applied.textContent = history.pop() || ""; job = { ...job, state: "undone", message: "Your files are back as they were." }; }
+  return say({ job, canUndo: history.length > 0 });
+};
+</script>
+<script src="panel.js"></script>
+<script>
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const root = document.querySelector("pretty-please-root").shadowRoot, $ = (s) => root.querySelector(s), $$ = (s) => [...root.querySelectorAll(s)];
+const ptr = document.querySelector("#ptr"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let seen = false, taken = false, paused = calm;
+const going = () => seen && !taken && !paused && !document.hidden;
+const hold = async (ms) => { for (let t = 0; t < ms; t += 50) { await wait(50); while (!going()) await wait(150); } };
+const show = () => ptr.toggleAttribute("data-on", !taken && !paused && seen);
+new IntersectionObserver(([e]) => { seen = e.isIntersecting; show(); }, { threshold: scene === "0" ? 0.15 : 0.35 }).observe(page);
+// A visitor's own click or key takes over from the player.
+for (const t of ["pointerdown", "keydown"]) addEventListener(t, (e) => { if (e.isTrusted) { taken = true; show(); parent.postMessage("taken", location.origin); } }, true);
+window.player = (on) => { paused = !on; if (on) taken = false; show(); };
+
+async function to(el, dx = 0.5, dy = 0.5) {
+  const r = el.getBoundingClientRect(); ptr.style.transform = `translate(${r.left + r.width * dx - 5}px, ${r.top + r.height * dy - 2}px)`;
+  await hold(800); ptr.toggleAttribute("data-down", true); await wait(130); ptr.toggleAttribute("data-down", false);
+}
+async function pick(el, dx = 0.5, dy = 0.97) {
+  await to(el, dx, dy); const r = el.getBoundingClientRect();
+  $(".catch").dispatchEvent(new MouseEvent("click", { clientX: r.left + r.width * dx, clientY: r.top + r.height * dy, bubbles: true })); await hold(900);
+}
+const field = (l) => $(`input[aria-label="${l}"]`);
+document.documentElement.append(ptr); // in front of the panel
+async function reach(label) {
+  let box = field(label).parentElement;
+  while (box && box.scrollHeight <= box.clientHeight + 4) box = box.parentElement;
+  if (box) box.scrollTo({ top: box.scrollTop + field(label).getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2, behavior: "smooth" });
+  await hold(600);
+}
+async function type(label, value) {
+  await reach(label);
+  await to(field(label), 0.5, 0.6);
+  const i = field(label); i.focus({ preventScroll: true }); i.select?.(); await hold(500);
+  for (let n = 1; n <= value.length; n++) { i.value = value.slice(0, n); await wait(160); }
+  i.dispatchEvent(new Event("input", { bubbles: true })); i.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); i.dispatchEvent(new Event("change", { bubbles: true }));
+  await hold(1400);
+}
+async function click(el) { if (!el) return; await to(el); el.click(); await hold(700); }
+const byText = (box, t) => $$(`${box} button`).find((b) => b.textContent.trim().startsWith(t));
+async function done() { while (/Making/.test($(".job").innerText)) await wait(100); await hold(1800); }
+const clean = async () => { $(".job [aria-label=Dismiss]")?.click(); window.__prettyplease.reset(); applied.textContent = ""; history = []; job = null; window.__prettyplease.toggle(false); window.__prettyplease.toggle(true); await hold(700); };
+const open = async (name) => { const b = $$("button").find((x) => new RegExp(name, "i").test(x.title || x.getAttribute("aria-label") || "")); await click(b); };
+const q = (s) => page.querySelector(s), qa = (s) => [...page.querySelectorAll(s)];
+// Choosing from the design system's own lists.
+const colour = async (name) => { await reach("Fill colour, hex or token name"); await click($('[data-k="lib-fill"]')); await hold(500); await click($(`.pick .list [aria-label^="${name},"]`)); await hold(900); $('.pick [aria-label="Close"]')?.click(); await hold(400); };
+const corner = async (n) => {
+  if (!field("Corner radius")?.getClientRects().length) await open("Open appearance");
+  await reach("Corner radius"); await click(field("Corner radius")); await hold(500); await click($(`.pick .list [data-n="${n}"]`)); await hold(900); $('.pick [aria-label="Close"]')?.click(); await hold(400);
+};
+const weight = async (v) => { const s = $('select[aria-label="Weight"]'); await to(s); await hold(300); s.value = v; s.dispatchEvent(new Event("change", { bubbles: true })); await hold(1300); };
+const apply = async () => { await click($(".main")); await done(); await hold(1200); };
+const PLAY = {
+  // The basics, all from the design system
+  0: async () => { await pick(q("h2"), 0.3, 0.6); await weight("700"); await pick(q(".hours"), 0.8, 0.03); await colour("Sage"); await corner(12); await apply(); },
+  // One change, then everywhere
+  1: async () => { await pick(q(".class")); await colour("Sky"); await hold(900); await click(byText(".tell", "All")); await hold(1300); await apply(); },
+  // A value from outside the system, then the right one
+  2: async () => { await pick(q(".stat")); await open("Open appearance"); await type("Corner radius", "13"); await hold(1700); await corner(12); await hold(600); await apply(); },
+};
+(async () => { for (;;) { while (!going()) await wait(150); await clean(); show(); try { await PLAY[scene](); } catch (e) { console.error(e); await wait(2000); } } })();
+</script>
+</body>
+</html>
