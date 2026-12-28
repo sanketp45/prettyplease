@@ -896,7 +896,8 @@
     return usual?.length && usual.every(([a, b]) => a === b) ? [...own, ...Object.values(std).filter((n) => !own.some((t) => t.px === n)).map((n) => ({ px: n }))] : own;
   };
   const inScale = (kind, n, el) => {
-    const scale = scaleOf(kind);
+    // With no named text sizes to go by, the sizes of the text styles found on the page stand in for them.
+    const named = scaleOf(kind), scale = kind === "sizes" && !named.length ? site.styles.map((t) => ({ name: t.name, px: px(t.props["font-size"]) })) : named;
     if (!scale.length || !n || scale.some((t) => Math.abs(t.px - n) < 0.1)) return true;
     if (kind === "spaces" && /^spacing step/.test(scale[0].name)) { const half = scale[0].px / 2; return Math.abs(n / half - Math.round(n / half)) < 0.01; }
     return kind === "radii" && scale.some((t) => t.px > 999) && n >= Math.min(el.offsetWidth, el.offsetHeight) / 2 - 0.5;
@@ -1864,10 +1865,15 @@
   function placePick() {
     if (!picker) return;
     const r = pop.getBoundingClientRect(), s = selected.getBoundingClientRect(), w = pick.offsetWidth, g = 8;
+    const t = pick.offsetHeight, low = Math.max(8, innerHeight - t - 8), level = clamp(picker.top, 8, low);
     const covers = (x) => Math.max(0, Math.min(x + w, s.right) - Math.max(x, s.left));
-    const [x = clamp(r.right + g, 8, Math.max(8, innerWidth - w - 8))] = [r.right + g, r.left - g - w].filter((v) => v >= 8 && v + w <= innerWidth - 8).sort((a, b) => covers(a) - covers(b));
+    // The warning cards keep their place: the list opens on the other side of the panel, or under them.
+    const k = tell.parentNode === root && tell.childElementCount && home.el === selected ? tell.getBoundingClientRect() : null;
+    const hits = (x, y) => !!k && k.width > 0 && x < k.right + g && x + w > k.left - g && y < k.bottom + g && y + t > k.top - g;
+    const spots = [r.right + g, r.left - g - w].filter((v) => v >= 8 && v + w <= innerWidth - 8).flatMap((x) => [[x, level], ...(k ? [[x, clamp(k.bottom + g, 8, low)]] : [])]);
+    const [x, y] = spots.sort((m, n) => hits(...m) - hits(...n) || covers(m[0]) - covers(n[0]))[0] || [clamp(r.right + g, 8, Math.max(8, innerWidth - w - 8)), level];
     pick.style.left = `${x}px`;
-    pick.style.top = `${clamp(picker.top, 8, Math.max(8, innerHeight - pick.offsetHeight - 8))}px`;
+    pick.style.top = `${y}px`;
   }
 
   const SHADOWS = [["none", "None"], ["0 1px 3px rgba(0,0,0,.16)", "Small"], ["0 6px 16px rgba(0,0,0,.16)", "Medium"], ["0 16px 40px rgba(0,0,0,.22)", "Large"]];
@@ -2078,7 +2084,7 @@
   const which = h("div", { class: "seg which", role: "group", "aria-label": "Which copies to change" }, [false, true].map((v) => h("button", { onclick: () => { everywhere = v; sync(); } })));
   const tell = h("div", { class: "tell ui", role: "status" }), slot = h("div", { class: "slot" });
   root.append(tell);
-  let twins = [], copiesNow = 0, shown = 0, telling = 0, told = "";
+  let twins = [], copiesNow = 0, shown = 0, telling = 0, told = "", home = {};
   // Two cards of their own beside the panel: what isn't in the design system, and what else is like this.
   function drawTold() {
     const off = selected ? strays() : [], n = selected && twins.length ? Math.max(1, copiesNow - 1) : 0;
@@ -2094,21 +2100,24 @@
     }
     placeTell();
   }
-  // Beside the panel where it hides least. Where there is no room, such as on a phone, it goes back inside.
+  // Level with the top of the panel, on the side that hides least, and it stays on that side for as long as the
+  // same element is selected. Where there is no room, such as on a phone, it goes back inside.
   function placeTell() {
     if (!selected || !tell.childElementCount) { tell.style.display = "none"; return; }
     tell.style.display = "grid";
     if (tell.parentNode !== root) root.append(tell);
     const r = pop.getBoundingClientRect(), w = tell.offsetWidth, t = tell.offsetHeight, g = 8;
     const k = picker && pick.getBoundingClientRect(), s = selected.getBoundingClientRect();
-    const over = (x, y, b) => Math.max(0, Math.min(x + w, b.right) - Math.max(x, b.left)) * Math.max(0, Math.min(y + t, b.bottom) - Math.max(y, b.top));
-    const ys = [clamp(r.bottom - t, 8, Math.max(8, innerHeight - t - 8)), Math.max(8, r.top), ...(k ? [k.bottom + g, k.top - g - t] : [])];
-    const spots = [r.right + g, r.left - g - w].flatMap((x) => ys.map((y) => [x, y])).concat([[r.left, r.bottom + g], [r.left, r.top - g - t]])
-      .filter(([x, y]) => x >= 8 && x + w <= innerWidth - 8 && y >= 8 && y + t <= innerHeight - 8 && !(k && over(x, y, k)));
-    const others = twins.map((el) => el.getBoundingClientRect()), cost = ([x, y]) => over(x, y, s) * 3 + others.reduce((n, b) => n + over(x, y, b), 0);
-    if (spots.length) {
-      const [x, y] = spots.map((p) => [p, cost(p)]).sort((a, b) => a[1] - b[1])[0][0];
-      tell.style.left = `${x}px`;
+    const over = (x, b) => Math.max(0, Math.min(x + w, b.right) - Math.max(x, b.left)) * Math.max(0, Math.min(y + t, b.bottom) - Math.max(y, b.top));
+    const y = clamp(r.top, 8, Math.max(8, innerHeight - t - 8)), at = (side) => (side ? r.left - g - w : r.right + g);
+    const fits = (side) => at(side) >= 8 && at(side) + w <= innerWidth - 8;
+    if (home.el !== selected || !fits(home.side)) {
+      const others = twins.map((el) => el.getBoundingClientRect()), cost = (side) => over(at(side), s) * 3 + others.reduce((n, b) => n + over(at(side), b), 0);
+      const [side] = [0, 1].filter((v) => fits(v) && !(k && over(at(v), k))).sort((a, b) => cost(a) - cost(b));
+      home = side === undefined ? {} : { el: selected, side };
+    }
+    if (home.el && !(k && over(at(home.side), k))) {
+      tell.style.left = `${at(home.side)}px`;
       tell.style.top = `${y}px`;
     } else if (k) tell.style.display = "none"; // the list that is open needs the room
     else {

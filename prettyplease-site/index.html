@@ -8,10 +8,19 @@
 <meta property="og:title" content="Pretty Please: change your site by clicking on it">
 <meta property="og:description" content="Click anything on your running site, change it in a design panel, and Claude Code writes the change into your code.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cpath%20d%3D%27M10.5%2020C11%2013%2014%207.5%2021%204.5M22.5%2019C23%2013%2022.5%208.5%2021%204.5%27%20stroke%3D%27%231d6b3c%27%20stroke-width%3D%272.2%27%20fill%3D%27none%27%20stroke-linecap%3D%27round%27/%3E%3Cpath%20d%3D%27M21%204.5c3-2.6%206.6-2.4%209-.6-2.300%202.500-6%203-9%20.6z%27%20fill%3D%27%231d6b3c%27/%3E%3Ccircle%20cx%3D%279.500%27%20cy%3D%2723.500%27%20r%3D%276.500%27%20fill%3D%27%23cf1238%27/%3E%3Ccircle%20cx%3D%2723%27%20cy%3D%2722.500%27%20r%3D%276.500%27%20fill%3D%27%23cf1238%27/%3E%3Cpath%20d%3D%27M6.200%2022.300c.3-1.500%201.300-2.400%202.600-2.700M19.700%2021.300c.3-1.500%201.300-2.400%202.600-2.700%27%20stroke%3D%27%23fff%27%20stroke-width%3D%271.500%27%20fill%3D%27none%27%20stroke-linecap%3D%27round%27%20opacity%3D%27.8%27/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Geist+Mono:wght@400;500&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+// Hides the hero just long enough for its entrance to start. If anything goes wrong it shows itself again.
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches && Element.prototype.animate) {
+  document.documentElement.classList.add("intro", "intro-more");
+  setTimeout(() => document.documentElement.classList.remove("intro", "intro-more"), 4000);
+}
+</script>
 <style>
+@font-face { font-family: "Bricolage Grotesque"; src: url(fonts/bricolage-grotesque.woff2) format("woff2"); font-weight: 400 800; font-display: swap; }
 :root {
   --color-canvas: #ffd3dc; --color-surface: #fff6f7; --color-box: #ffc3cf; --color-ink: #40091a; --color-quiet: #7a3448; --color-line: #efa9b8;
   --color-cherry: #c20f34; --color-leaf: #1d6b3c; --color-select: #0a6fd6;
@@ -33,7 +42,20 @@ header { display: flex; justify-content: space-between; align-items: center; gap
 
 .hero { text-align: center; padding-top: clamp(40px, 5vw, 72px); width: min(1240px, 100% - 40px); }
 h1 { font: 800 clamp(48px, 7.6vw, 108px)/.94 var(--display); letter-spacing: -.035em; color: var(--color-cherry); }
-h1 span { display: inline-block; }
+h1 { position: relative; } h1 .line, h1 .ch { display: inline-block; }
+@media (max-width: 540px) { h1 .line { display: block; } }
+.heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* the title being styled live: a copy laid over the real one, which keeps its place underneath */
+.intro h1 .line, .intro .hero > :not(h1), .intro .window, .intro .cherry { opacity: 0; }
+h1.styling .line { opacity: 0; }
+.stage { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.draft { position: relative; white-space: nowrap; font: 400 .92em/1.02 "Times New Roman", Times, serif; letter-spacing: 0; color: #555; }
+.draft[data-step="1"], .draft[data-step="2"], .draft[data-step="3"] { font: 400 1em/.94 var(--display); letter-spacing: -.035em; }
+.draft[data-step="2"], .draft[data-step="3"] { font-weight: 800; } .draft[data-step="3"] { color: var(--color-cherry); }
+.draft.two i { display: block; } .draft i { font-style: normal; }
+.pickbox { position: absolute; inset: -6px -10px; border: 2px solid #0c8ce9; opacity: 0; }
+.pickbox b { position: absolute; left: -2px; bottom: calc(100% + 6px); padding: 5px 8px; border-radius: 4px; background: #0c8ce9; color: #fff; font: 600 13px/1 var(--sans); letter-spacing: 0; }
+.hand { position: absolute; left: 62%; top: 72%; width: 26px; opacity: 0; } .hand svg { display: block; transform-origin: 0 0; }
 .hero p { font-size: clamp(18px, 1.6vw, 20px); line-height: 1.5; max-width: 34em; margin: 28px auto 0; text-wrap: balance; }
 .cmd { display: inline-flex; align-items: center; gap: var(--space-lg); margin-top: 40px; padding: 6px 6px 6px 26px; background: var(--color-surface); border-radius: 99px; font: 500 15px/1 var(--mono); max-width: 100%; }
 .cmd button { font: 600 16px/1 var(--sans); min-height: 48px; min-width: 104px; padding-inline: 22px; border-radius: 99px; background: var(--color-cherry); color: #fff; }
@@ -44,7 +66,7 @@ h1 span { display: inline-block; }
 .window-top { position: relative; margin-top: clamp(104px, 9vw, 128px); }
 .cherry { position: absolute; width: 68px; left: 50%; margin-left: -34px; bottom: calc(100% - 3px); rotate: -4deg; }
 /* the app rises out of the line, so only its top half shows */
-.rise { border-bottom: 1px solid var(--color-line); } .rise .wrap { width: min(1240px, 100% - 40px); } .rise .window { border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+.rise > .wrap { clip-path: inset(-400px -40px 0); } .rise { border-bottom: 1px solid var(--color-line); } .rise .wrap { width: min(1240px, 100% - 40px); } .rise .window { border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
 .window { overflow: hidden; background: #fffdf9; border-radius: var(--radius-lg); border: 1px solid var(--color-line); }
 .bar { display: flex; align-items: center; height: 44px; padding-inline: 16px; background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
 .bar i { width: 11px; height: 11px; border-radius: 50%; background: var(--color-line); margin-right: 7px; }
@@ -68,7 +90,8 @@ h2 { font: 800 clamp(34px, 4.8vw, 58px)/1.02 var(--display); letter-spacing: -.0
 details { border-top: 1px solid var(--color-line); } details:last-child { border-bottom: 1px solid var(--color-line); }
 summary { cursor: pointer; font-weight: 600; font-size: 19px; padding-block: 19px; list-style: none; display: flex; justify-content: space-between; gap: var(--space-md); }
 summary::-webkit-details-marker { display: none; }
-summary::after { content: "+"; font: 400 20px/1.3 var(--mono); color: var(--color-quiet); } details[open] summary::after { content: "\2212"; }
+summary { position: relative; padding-right: 28px; } summary::before, summary::after { content: ""; position: absolute; right: 1px; top: 50%; width: 11px; height: 1.5px; margin-top: -1px; background: var(--color-quiet); transition: transform .25s cubic-bezier(.16, 1, .3, 1); }
+summary::after { transform: rotate(90deg); } details[open]:not(.closing) summary::after { transform: none; }
 details > div { padding-bottom: var(--space-lg); max-width: 62ch; } details > div > * + * { margin-top: var(--space-md); }
 code { font: 500 .88em var(--mono); background: #ffb9c7; padding: 2px 6px; border-radius: 5px; overflow-wrap: anywhere; }
 details pre { font: 400 14px/1.7 var(--mono); background: #350715; color: #ffdbe2; padding: var(--space-md); border-radius: 8px; overflow-x: auto; }
@@ -81,10 +104,11 @@ footer { display: flex; justify-content: space-between; align-items: center; gap
 @media (max-width: 900px) { .card { padding: 32px; } }
 @media (max-width: 600px) { .card { padding: 12px; } }
 @media (max-width: 480px) { .cmd { display: flex; flex-direction: column; align-items: stretch; gap: 0; border-radius: 20px; padding: 6px; font-size: clamp(12px, 3.9vw, 15px); } .cmd span { padding: 16px 8px 14px; } .cmd button { border-radius: 15px; } }
-/* plain linear fade as things come into view */
-.fade { opacity: 0; transform: translateY(20px); transition: opacity .6s linear, transform .6s linear; } .fade.in { opacity: 1; transform: none; }
+/* waiting to be scrolled to; only ever set by the script, so without it everything shows */
+.unseen, .intro-more .caption { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; } }
 </style>
+<noscript><style>.live iframe { width: 100%; height: 640px; } .card { display: none; }</style></noscript>
 </head>
 <body id="top">
 <header>
@@ -93,7 +117,7 @@ footer { display: flex; justify-content: space-between; align-items: center; gap
 </header>
 <main>
   <div class="wrap hero">
-    <h1><span>Make it pretty,</span> <span>please.</span></h1>
+    <h1><span class="line">Make it pretty,</span> <span class="line">please.</span></h1>
     <p>Click anything on your running site and change it in a panel that works like your design tool. Claude Code writes the change into your files.</p>
     <div class="cmd"><span>npx @sanketp45/prettyplease</span><button data-copy="npx @sanketp45/prettyplease">Copy</button></div>
     <div class="works">For React sites on Vite and Next.js</div>
@@ -101,8 +125,78 @@ footer { display: flex; justify-content: space-between; align-items: center; gap
 
   <div class="rise"><div class="wrap">
     <div class="window-top"><svg class="cherry" viewBox="0 0 32 32" aria-hidden="true"><path d="M10.5 20C11 13 14 7.5 21 4.5M22.5 19C23 13 22.5 8.5 21 4.5" stroke="#1d6b3c" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M21 4.5c3-2.6 6.6-2.4 9-.6-2.300 2.500-6 3-9 .6z" fill="#1d6b3c"/><circle cx="9.500" cy="23.500" r="6.500" fill="#cf1238"/><circle cx="23" cy="22.500" r="6.500" fill="#cf1238"/><path d="M6.200 22.300c.3-1.500 1.300-2.400 2.600-2.700M19.700 21.300c.3-1.500 1.300-2.400 2.600-2.700" stroke="#fff" stroke-width="1.500" fill="none" stroke-linecap="round" opacity=".8"/></svg>
-      <div class="window"><div class="bar"><i></i><i></i><i></i><span>localhost:3000</span><button class="play" id="play">Pause</button></div><div class="live" data-h="640"><iframe src="demo.html?s=0&amp;v=14" title="Demo: changing weight, colour and corners on a dashboard"></iframe></div></div>
+      <div class="window"><div class="bar"><i></i><i></i><i></i><span>localhost:3000</span><button class="play" id="play">Pause</button></div><div class="live" data-h="640"><iframe src="demo.html?s=0&amp;v=17" title="Demo: changing weight, colour and corners on a dashboard"></iframe></div></div>
     </div></div></div>
+<script>
+// The hero's entrance: the title is restyled live, then everything else arrives. Plays once per page load.
+(() => {
+  const doc = document.documentElement, h1 = document.querySelector("h1"), still = matchMedia("(prefers-reduced-motion: reduce)");
+  const OUT = "cubic-bezier(.16, 1, .3, 1)", BOUNCE = "cubic-bezier(.34, 1.56, .64, 1)", FALL = "cubic-bezier(.5, 0, .9, .6)";
+  const timers = new Set(), moves = new Set(); const plain = h1.innerHTML; let stage, over = false, settled;
+  const at = (ms, fn) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
+  const move = (el, frames, options) => { const m = el.animate(frames, { fill: "backwards", easing: OUT, ...options }); moves.add(m); m.finished.then(() => moves.delete(m), () => {}); return m; };
+
+  // Each letter gets its own box so it can move. The small gaps between letters are measured first and put back, so the title looks the same.
+  function split() {
+    const lines = [...h1.querySelectorAll(".line")], size = parseFloat(getComputedStyle(h1).fontSize), range = document.createRange();
+    const heard = Object.assign(document.createElement("span"), { className: "heard", textContent: "Make it pretty, please." });
+    for (const line of lines) {
+      const text = line.firstChild, letters = [...text.data], lefts = letters.map((_, i) => { range.setStart(text, i); range.setEnd(text, i + 1); return range.getBoundingClientRect().left; });
+      const start = line.getBoundingClientRect().left;
+      line.setAttribute("aria-hidden", "true");
+      line.replaceChildren(...letters.map((c) => Object.assign(document.createElement("span"), { className: "ch", textContent: c === " " ? "\u00a0" : c })));
+      [...line.children].forEach((c, i) => { const off = lefts[i] - start - (c.getBoundingClientRect().left - line.getBoundingClientRect().left); if (Math.abs(off) > .01) c.style.marginLeft = `${off / size}em`; });
+    }
+    h1.prepend(heard);
+  }
+
+  // Straight to the finished page: used for reduced motion, for leaving the page and for editing it.
+  function finish() {
+    if (over) return; over = true;
+    timers.forEach(clearTimeout); timers.clear(); moves.forEach((m) => m.cancel()); moves.clear();
+    stage?.remove(); h1.innerHTML = plain; h1.classList.remove("styling"); doc.classList.remove("intro"); settled();
+  }
+  const drop = (el, delay = 0) => { el.style.transformOrigin = "50% 100%"; return move(el, [
+    { transform: "translateY(-160px)", opacity: 0, easing: FALL },
+    { opacity: 1, offset: .12 },
+    { transform: "translateY(0)", offset: .38, easing: "ease-out" },
+    { transform: "scale(1.22, .74)", offset: .47, easing: "ease-out" },
+    { transform: "translateY(-26px) scale(.96, 1.05)", offset: .64, easing: "ease-in" },
+    { transform: "translateY(0)", offset: .8, easing: "ease-out" },
+    { transform: "scale(1.08, .92)", offset: .87, easing: "ease-in-out" },
+    { transform: "none", opacity: 1 },
+  ], { duration: 1050, delay, easing: "linear" }); };
+  window.hero = { finish, move, drop, settled: new Promise((r) => (settled = r)) };
+  if (!doc.classList.contains("intro")) return finish();
+  still.addEventListener("change", () => still.matches && finish());
+  addEventListener("pagehide", finish);
+
+  const lines = [...h1.querySelectorAll(".line")], two = lines[0].offsetTop !== lines[1].offsetTop;
+  stage = Object.assign(document.createElement("span"), { className: "stage" }); stage.setAttribute("aria-hidden", "true");
+  stage.innerHTML = `<span class="draft${two ? " two" : ""}"><i>Make it pretty,</i> <i>please.</i><span class="pickbox"><b>Times, 400</b></span></span><span class="hand"><svg viewBox="0 0 24 24"><path d="M5 2.5l14.5 9.300-6.600 1.300-3.300 6.200z" fill="#111" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/></svg></span>`;
+  h1.classList.add("styling"); h1.append(stage);
+  const draft = stage.querySelector(".draft"), box = stage.querySelector(".pickbox"), tag = box.querySelector("b"), hand = stage.querySelector(".hand");
+
+  const SHOWN = [{ opacity: 0 }, { opacity: 1 }];
+  at(250, () => { hand.style.opacity = 1; move(hand, [{ transform: "translate(min(260px, 28vw), 220px)", opacity: 0 }, { opacity: 1, offset: .3 }, { transform: "none", opacity: 1 }], { duration: 600 }); });
+  at(900, () => { move(hand.firstChild, [{ transform: "none" }, { transform: "scale(.8)" }, { transform: "none" }], { duration: 200 }); box.style.opacity = 1; move(box, SHOWN, { duration: 120 }); });
+  ["Bricolage Grotesque", "Weight 800", "Cherry"].forEach((name, i) => at(900 + 420 * (i + 1), () => { draft.dataset.step = i + 1; tag.textContent = name; move(draft, [{ transform: "scale(.97)" }, { transform: "none" }], { duration: 300, easing: BOUNCE }); }));
+  at(2680, () => {
+    split(); h1.classList.remove("styling"); draft.style.color = "transparent";
+    for (const el of [box, hand]) move(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: "both" });
+    h1.querySelectorAll(".ch").forEach((c, i) => move(c, [{ transform: "none" }, { transform: "translateY(-10px)", offset: .4 }, { transform: "none" }], { duration: 420, delay: 22 * i, easing: "ease-in-out" }));
+    at(300, () => stage.remove());
+  });
+
+  // The rest is set up now and waits its turn. The Copy button works even while it can't be seen.
+  const pretty = document.querySelector(".cherry");
+  document.querySelectorAll(".hero > :not(h1)").forEach((el, i) => move(el, [{ transform: "translateY(18px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 700, delay: 2500 + 90 * i }));
+  // The demo waits for this one to finish before it starts playing.
+  move(document.querySelector(".window"), [{ transform: "translateY(70px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 900, delay: 2770 }).finished.then(() => settled(), () => {});
+  drop(pretty, 3250);
+  doc.classList.remove("intro");
+})();
+</script>
   <div class="wrap">
     <p class="caption">Weight, colour, corners: all from your own design system. This is the real panel, so try it, or <button id="try">edit this page</button>.</p>
   </div>
@@ -110,11 +204,11 @@ footer { display: flex; justify-content: space-between; align-items: center; gap
   <div class="plain" id="how">
   <section class="wrap show">
     <h2>Change it once, everywhere.</h2><p>Change one card and the others like it are outlined. Keep it to that one, or change them all together.</p>
-    <div class="card"><div class="live" data-h="600"><iframe src="demo.html?s=1&amp;v=14" title="Demo: Change it once, everywhere" loading="lazy"></iframe></div></div>
+    <div class="card"><div class="live" data-h="600"><iframe src="demo.html?s=1&amp;v=17" title="Demo: Change it once, everywhere" loading="lazy"></iframe></div></div>
   </section>
   <section class="wrap show">
     <h2>Stay in your design system.</h2><p>Type a value that isn’t in it and you get a warning. Then pick the right one from your own list.</p>
-    <div class="card"><div class="live" data-h="600"><iframe src="demo.html?s=2&amp;v=14" title="Demo: Stay in your design system" loading="lazy"></iframe></div></div>
+    <div class="card"><div class="live" data-h="600"><iframe src="demo.html?s=2&amp;v=17" title="Demo: Stay in your design system" loading="lazy"></iframe></div></div>
   </section>
   <section class="wrap" id="questions">
     <h2>Questions</h2>
@@ -169,11 +263,40 @@ addEventListener("message", (e) => { if (e.origin === location.origin && e.data 
 for (const f of frames) f.addEventListener("load", () => { if (!playingNow) f.contentWindow.player?.(false); });
 label();
 
-const fades = new IntersectionObserver((list) => {
-  let n = 0;
-  for (const e of list) if (e.isIntersecting) { e.target.style.transitionDelay = `${n++ * 120}ms`; e.target.classList.add("in"); fades.unobserve(e.target); }
-}, { threshold: 0.08 });
-if (playingNow) for (const el of $$(".hero h1 span, .hero p, .hero .cmd, .hero .works, .window-top, .caption, .plain h2, .show > p, .card, details, .last > *")) { el.classList.add("fade"); fades.observe(el); }
+// Sections rise in the first time you scroll down to them. Anything you jumped past is simply there.
+const calm = matchMedia("(prefers-reduced-motion: reduce)"), waiting = new Map();
+const parts = (el) => (el.id === "questions" ? $$("h2, details", el) : el.matches(".caption") ? [el] : $$(":scope > *", el));
+function reveal(el, moving) {
+  const list = waiting.get(el); if (!list) return; waiting.delete(el); seeing.unobserve(el);
+  let ms = 0;
+  for (const part of list) {
+    part.classList.remove("unseen"); if (!moving) continue;
+    if (part.localName === "svg") { hero.drop(part); continue; }
+    const row = part.localName === "details";
+    hero.move(part, [{ opacity: 0, ...(!row && { transform: "translateY(24px)" }) }, { opacity: 1, ...(!row && { transform: "none" }) }], { duration: 700, delay: ms }); ms += row ? 50 : 90;
+  }
+}
+const revealAll = () => { for (const el of [...waiting.keys()]) reveal(el, false); };
+const seeing = new IntersectionObserver((list) => {
+  for (const e of list) if (e.isIntersecting) { for (const el of [...waiting.keys()]) { if (el === e.target) break; reveal(el, el.getBoundingClientRect().bottom > 0); } reveal(e.target, e.boundingClientRect.top > 0); }
+}, { threshold: 0.2 });
+if (!calm.matches) for (const el of $$(".caption, .show, #questions, .last")) { waiting.set(el, parts(el)); for (const part of waiting.get(el)) part.classList.add("unseen"); }
+document.documentElement.classList.remove("intro-more");
+hero.settled.then(() => { for (const el of waiting.keys()) seeing.observe(el); });
+calm.addEventListener("change", () => calm.matches && revealAll()); addEventListener("pagehide", revealAll);
+
+// Questions open and close smoothly, and can be turned round halfway.
+for (const d of $$("details")) {
+  let going;
+  $("summary", d).addEventListener("click", (e) => {
+    if (calm.matches) return; e.preventDefault();
+    const from = d.offsetHeight, opening = !d.open || d.classList.contains("closing"); going?.cancel();
+    d.classList.toggle("closing", !opening); d.open = true;
+    const to = opening ? d.offsetHeight : $("summary", d).offsetHeight + d.offsetHeight - d.clientHeight; d.style.overflow = "hidden";
+    going = d.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 250, easing: "cubic-bezier(.16, 1, .3, 1)" });
+    going.onfinish = () => { d.style.overflow = ""; if (!opening) d.open = false; d.classList.remove("closing"); };
+  });
+}
 
 for (const b of $$("[data-copy]")) b.addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; } catch { b.textContent = "Press ⌘C"; getSelection().selectAllChildren(b.previousElementSibling); }
@@ -181,9 +304,10 @@ for (const b of $$("[data-copy]")) b.addEventListener("click", async () => {
 });
 // The demos stand still while someone edits this page for real.
 $("#try").addEventListener("click", () => {
+  hero.finish(); revealAll();
   play(false);
   if (window.__prettyplease) return window.__prettyplease.toggle(true);
-  document.body.append(Object.assign(document.createElement("script"), { src: "panel.js", onload: () => window.__prettyplease.toggle(true) }));
+  document.body.append(Object.assign(document.createElement("script"), { src: "panel.js?v=17", onload: () => window.__prettyplease.toggle(true) }));
 });
 addEventListener("click", (e) => { if (e.isTrusted && e.composedPath().some((n) => n.localName === "pretty-please-root")) play(false); }, true);
 </script>
