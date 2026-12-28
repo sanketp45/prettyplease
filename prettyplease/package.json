@@ -1,7 +1,14 @@
 {
   "name": "@sanketp45/prettyplease",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "Click anything on your running React site, change it in a design panel, and Claude Code writes it into your code. For Vite and Next.js. Dev only.",
+  "homepage": "https://prettyplease-sepia.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sanketp45/prettyplease.git",
+    "directory": "prettyplease"
+  },
+  "bugs": "https://github.com/sanketp45/prettyplease/issues",
   "license": "MIT",
   "keywords": [
     "design",

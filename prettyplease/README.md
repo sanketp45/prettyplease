@@ -2,7 +2,7 @@
 
 **Make it pretty, please.** Click anything on your running website, change it in a panel that works like your design tool, and Claude Code writes the change into your code.
 
-![The Pretty Please panel changing the padding of one card](https://cdn.jsdelivr.net/npm/@sanketp45/prettyplease@0.5.3/screenshot.jpg)
+![The Pretty Please panel changing the padding of one card](https://cdn.jsdelivr.net/npm/@sanketp45/prettyplease@0.5.4/screenshot.jpg)
 
 It's for designers who can see that the padding is off, and don't want to hunt through files or write a paragraph to an AI to fix it. Pick the thing, nudge the number, press **Apply to code**.
 
