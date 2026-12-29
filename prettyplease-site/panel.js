@@ -2752,12 +2752,12 @@
     clearTimeout(telling);
     telling = setTimeout(drawTold, picker?.warn ? 600 : 250);
     [...which.children].forEach((b, i) => { b.textContent = i ? `All ${same}` : "Only this one"; b.setAttribute("aria-pressed", String(everywhere === !!i)); });
-    if (KEY) mainBtn.textContent = working() ? "Making it pretty…" : n ? `Apply to code · ${n}` : "No changes yet";
+    // The bar below the page says what Claude is doing, so the buttons don't say it again.
+    if (KEY) mainBtn.textContent = n ? `Apply to code · ${n}` : "No changes yet";
     else if (!mainBtn.dataset.busy) mainBtn.textContent = n ? `Copy prompt · ${n} change${n > 1 ? "s" : ""}` : "Change something first";
-    barCopy.style.display = n ? "" : "none";
+    barCopy.style.display = n && !working() ? "" : "none";
     if (!barCopy.dataset.busy) barCopy.textContent = KEY ? `Apply to code · ${n}` : `Copy prompt · ${n}`;
     barCopy.disabled = working();
-    if (KEY && working()) barCopy.textContent = "Making it pretty…";
     editBtn.className = on ? "on" : "";
     editBtn.innerHTML = icon(on ? I.pointer : I.pencil);
     editBtn.title = on ? "Stop editing (Esc)" : "";

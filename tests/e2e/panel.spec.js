@@ -90,3 +90,18 @@ test("the message can be dismissed, for that element only", async ({ page }) => 
   await (await radius(page)).fill("13");
   await expect(warning(page)).toContainText(NOT_IN_SYSTEM);
 });
+
+test("while Claude works, only the bar says so", async ({ page }) => {
+  // Stands in for the dev server, so that nothing is really changed.
+  let job = null;
+  await page.route("**/__prettyplease/apply", (r) => { job = { id: 1, state: "running" }; return r.fulfill({ json: { job, canUndo: false } }); });
+  await page.route("**/__prettyplease/job", (r) => r.fulfill({ json: { job, canUndo: false } }));
+  await open(page);
+  await pick(page, "C");
+  await (await radius(page)).fill("12");
+  await main(page).click();
+  await expect(page.locator("pretty-please-root .job")).toContainText("Making it pretty");
+  await expect(page.locator("pretty-please-root").getByText("Making it pretty")).toHaveCount(1);
+  await expect(page.locator("pretty-please-root .bar button")).toHaveCount(2);
+  await expect(page.locator("pretty-please-root .bar button").filter({ visible: true })).toHaveCount(1);
+});
