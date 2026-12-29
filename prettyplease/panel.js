@@ -1199,7 +1199,7 @@
   async function look(el) {
     const mine = (checked = { el, list: [], spaces: [] });
     delete tell.dataset.checked;
-    if (!KEY || el.getRootNode() !== document) return;
+    if (el.getRootNode() !== document) return;
     rules ||= readRules();
     const s = getComputedStyle(el), many = /flex|grid/.test(s.display) && items(el).length > 1;
     const all = rules.blind.some(applies) ? [] : [...CORNERS, ...PADS, ...(many ? GAPS : [])].map((p) => classify(el, p));
@@ -1209,7 +1209,7 @@
     const own = mine.spaces.filter((x) => x.el === el && MARGINS.includes(x.p));
     const every = [...all.map((x) => Object.assign(x, { el })), ...mine.spaces.filter((x) => !all.some((y) => y.p === x.p && x.el === el))];
     const maybe = every.filter((x) => /typed|off/.test(x.state) && !inBrackets(x.el, x)), asks = maybe.map((x) => questionFor(x.el, x)), known = asks.filter(Boolean);
-    const answers = known.length ? await ask("written", { values: known }).catch(() => []) : [];
+    const answers = known.length && KEY ? await ask("written", { values: known }).catch(() => []) : [];
     maybe.forEach((x, i) => { if (!asks[i] || !answers[known.indexOf(asks[i])]) x.state = "unknown"; });
     if (checked !== mine) return;
     for (const x of mine.spaces) if (x.el === el) x.state = every.find((y) => y.el === el && y.p === x.p).state;
