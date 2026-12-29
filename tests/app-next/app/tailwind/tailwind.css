@@ -1,0 +1,6 @@
+@import "tailwindcss" source(none);
+@source "./page.jsx";
+
+@theme {
+  --radius-lg: 12px;
+}

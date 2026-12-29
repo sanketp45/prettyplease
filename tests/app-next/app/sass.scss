@@ -1,0 +1,19 @@
+// The design system lives in Sass, so the browser only ever sees 12px and 16px.
+$radius-lg: 12px;
+$space-md: 16px;
+
+:root {
+  --radius-lg: #{$radius-lg};
+  --space-md: #{$space-md};
+}
+
+.page {
+  padding: $space-md;
+  width: 320px;
+}
+
+.card {
+  padding: $space-md;
+  border-radius: $radius-lg;
+  background: #e4e9f7;
+}

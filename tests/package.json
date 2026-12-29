@@ -1,0 +1,27 @@
+{
+  "name": "prettyplease-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test --project=cards --project=panel --project=tailwind3 --project=next --project=next-webpack",
+    "test:story": "playwright test --project=story --project=story-next"
+  },
+  "devDependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@playwright/test": "^1.55.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.4.0",
+    "less": "^4.9.1",
+    "next": "^16.5.3",
+    "postcss": "^8.5.35",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sass": "^1.90.0",
+    "styled-components": "^6.7.0",
+    "tailwindcss": "^4.3.5",
+    "tailwindcss3": "npm:tailwindcss@^3.4.19",
+    "vite": "^8.4.6"
+  }
+}

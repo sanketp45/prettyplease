@@ -19,8 +19,62 @@ Only lines that start with "In my words" are the designer's own request.
 Follow the way the code around it is already written. Don't tidy, reformat or change anything else, and never edit the @sanketp45/prettyplease package.
 When you finish, reply with one short, plain sentence saying what you changed, without code or markdown. If you couldn't do it, say why in one sentence.`;
 
+// ---------- is a value really written in the code? ----------
+// In the browser, a 12px that Sass or a theme file worked out looks the same as one typed by hand. The code tells them
+// apart. These say yes only when the number itself is there, and no whenever it isn't clear.
+const FAMILY = {
+  radius: [/^border-([a-z]+-)*radius$/, /^border(\w+)?Radius$/],
+  padding: [/^padding(-|$)/, /^padding([A-Z]\w*)?$/],
+  margin: [/^margin(-|$)/, /^margin([A-Z]\w*)?$/],
+  gap: [/^(grid-)?((row|column)-)?gap$/, /^(gap|rowGap|columnGap|gridGap)$/],
+};
+const sizes = (v) => [...v.matchAll(/(?<![\w.#$@-])(\d*\.?\d+)(px|rem)?(?![\w.%(-])/g)].map(([, n, unit]) => `${+n}${unit || "px"}`);
+// Every declaration in a stylesheet, with the selector it is written under.
+function declarations(css) {
+  const out = [], open = [];
+  let part = "", depth = 0;
+  const end = () => {
+    const m = /^\s*([\w-]+)\s*:([\s\S]+)$/.exec(part), selector = open.findLast((s) => !s.startsWith("@"));
+    if (m && selector) out.push({ selector, prop: m[1].toLowerCase(), value: m[2] });
+    part = "";
+  };
+  for (const [t] of css.matchAll(/\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\\[\s\S]|[\s\S]/g)) {
+    if (t.startsWith("/*")) continue;
+    if (t === "(") depth++;
+    if (t === ")") depth--;
+    if (depth > 0 || !/^[{};]$/.test(t)) part += t;
+    else if (t === "{") { open.push(part.trim()); part = ""; }
+    else { end(); if (t === "}") open.pop(); }
+  }
+  return out;
+}
+const tidy = (selector) => selector.replace(/["']/g, "").replace(/\s+/g, " ").replace(/\s*([>+~,])\s*/g, "$1").replace(/(^|,)& ?/g, "$1").trim();
+const safe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const sameSelector = (code, page, modules) => {
+  const a = tidy(code), b = tidy(page);
+  // CSS modules put the class name inside a longer one.
+  return a === b || (modules && new RegExp(`^${safe(a).replace(/\\\.([\w-]+)/g, "\\.[\\w-]*$1[\\w-]*")}$`).test(b));
+};
+// The opening tag that starts on a line, when there is only one it could be.
+function tagAt(text, line, name) {
+  const lines = text.split("\n"), row = lines[line - 1] ?? "";
+  const all = [...row.matchAll(/<([A-Za-z][\w.]*)/g)], mine = all.filter((m) => m[1] === name), hit = all.length === 1 ? all[0] : mine.length === 1 ? mine[0] : null;
+  if (!hit) return "";
+  const rest = [row.slice(hit.index), ...lines.slice(line)].join("\n");
+  let depth = 0, out = "";
+  for (const [t] of rest.slice(0, 5000).matchAll(/\/\*[\s\S]*?\*\/|"[^"]*"|'[^'\n]*'|`(?:\\[\s\S]|[^`\\])*`|[\s\S]/g)) {
+    if (t.startsWith("/*")) continue;
+    out += t;
+    if (t === "{") depth++;
+    if (t === "}") depth--;
+    if (t === ">" && !depth) return out;
+  }
+  return "";
+}
+
 // locate(place, req) turns a place in the running code into "file:line", or null.
-export function createPrettyPlease({ root, locate, shareKey = false, model = "sonnet", effort = "low", command = "claude" }) {
+// sources(address) names the files that a stylesheet the site serves was made from.
+export function createPrettyPlease({ root, locate, sources = async () => [], shareKey = false, model = "sonnet", effort = "low", command = "claude" }) {
   const key = randomBytes(24).toString("hex");
   let child = null, count = 0;
   let job = null; // the latest request, as the page sees it
@@ -151,6 +205,38 @@ export function createPrettyPlease({ root, locate, shareKey = false, model = "so
     job = { id: ++count, state: "undone", files: names(last), message: "Your code is back to how it was." };
   }
 
+  // A file of this project, by its place on the disk or its address on the site. Never one outside it.
+  async function own(file) {
+    const full = await fs.realpath(file).catch(() => null), top = await fs.realpath(root);
+    return full?.startsWith(top + path.sep) && !/[\\/]node_modules[\\/]/.test(full) ? full : null;
+  }
+  // Plain CSS only: Sass, Less and the like turn names into numbers.
+  async function declared(file, seen = new Set()) {
+    const full = /\.css$/.test(file) && (await own(file));
+    if (!full || seen.has(full)) return [];
+    seen.add(full);
+    const css = await fs.readFile(full, "utf8"), out = declarations(css).map((d) => ({ ...d, modules: /\.module\.css$/.test(full) }));
+    // The dev server puts imported files into the one that imports them.
+    for (const [, to] of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/@import\s+(?:url\()?\s*["']?(\.[^"')\s]+)/g)) out.push(...await declared(path.resolve(path.dirname(full), to), seen));
+    return out;
+  }
+  async function isWritten({ family, value, file, href, selector, places, tag }, req) {
+    const [cssName, jsName] = FAMILY[family] || [], [want] = sizes(String(value));
+    if (!cssName || !want) return false;
+    if (typeof selector === "string") {
+      const at = typeof file === "string" ? [file] : typeof href === "string" ? [path.join(root, href), path.join(root, "public", href), ...await sources(href)] : [];
+      for (const f of at) if ((await declared(f)).some((d) => cssName.test(d.prop) && sameSelector(d.selector, selector, d.modules) && sizes(d.value).includes(want))) return true;
+      return false;
+    }
+    for (const [i, p] of (Array.isArray(places) ? places : []).slice(0, 3).entries()) {
+      const [, name, line] = /^(.*):(\d+)$/.exec((await locate(p, req).catch(() => null)) || "") || [], full = name && (await own(path.resolve(root, name)));
+      if (!full) continue;
+      const inTag = tagAt(await fs.readFile(full, "utf8"), +line, i ? null : tag);
+      for (const [, prop, v] of inTag.matchAll(/([A-Za-z]+)["']?\s*:\s*(\d*\.?\d+(?=\s*[,}\n])|"[^"]*"|'[^']*')/g)) if (jsName.test(prop) && sizes(v.replace(/["']/g, "")).includes(want)) return true;
+    }
+    return false;
+  }
+
   const body = (req) => new Promise((ok, no) => {
     let s = "";
     req.setEncoding("utf8");
@@ -193,6 +279,7 @@ export function createPrettyPlease({ root, locate, shareKey = false, model = "so
       }
       return { found, notYours };
     })));
+    if (at === "written") return send(200, await Promise.all((data.values || []).slice(0, 12).map((v) => isWritten(v, req).catch(() => false))));
     if (at === "stop") { if (job?.state === "running") { job.state = "stopping"; child?.kill(); } return send(200, state()); }
     if (busy) return send(409, state());
     if (at === "undo") { await undo(); return send(200, state()); }

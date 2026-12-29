@@ -1,0 +1,53 @@
+@import "./part.css";
+@layer base, utilities;
+
+:root {
+  --radius-xl: 24px;
+  --radius-panel: 24px;
+}
+
+.page { width: 320px; padding: 24px; }
+[data-testid] { background: #e4e9f7; margin-bottom: 8px; min-height: 48px; padding-left: 20px; }
+
+@layer utilities { .layer { border-radius: var(--radius-lg); } }
+@layer base { div.layer.layer { border-radius: 12px; } }
+
+.unlayered { border-radius: 12px; }
+@layer utilities { div.unlayered.unlayered { border-radius: var(--radius-lg); } }
+
+/* Between !important layers, the first one wins. */
+@layer base { .important { border-radius: 12px !important; } }
+@layer utilities { .important { border-radius: var(--radius-lg) !important; } }
+.important { border-radius: var(--radius-lg) !important; }
+
+.media { border-radius: var(--radius-lg); }
+@media (max-width: 100px) { .media { border-radius: 12px; } }
+.media-on { border-radius: var(--radius-lg); }
+@media (min-width: 100px) { .media-on { border-radius: 12px; } }
+
+.supports { border-radius: var(--radius-lg); }
+@supports (display: nonsense) { .supports { border-radius: 12px; } }
+
+#special { border-radius: var(--radius-lg); }
+.page .special.special { border-radius: 12px; }
+
+.where { border-radius: var(--radius-lg); }
+:where(.page #where.where) { border-radius: 12px; }
+
+.inline { border-radius: 12px !important; }
+
+.holder { container-type: inline-size; }
+.container { border-radius: 12px; }
+@container (min-width: 10px) { .container { border-radius: 12px; } }
+
+.calc { border-radius: calc(var(--radius-lg) - 4px); }
+.rem { border-radius: .75rem; }
+.percent { border-radius: 10%; }
+.local { --mine: 12px; border-radius: var(--mine); }
+.top { border-radius: 12px 12px 0 0; }
+.two { border-radius: 24px; }
+.mixed { padding: 16px var(--space-lg); }
+.logical { padding: var(--space-lg); padding-inline: 16px; }
+.nest { & .nested { border-radius: 12px; } }
+.gap { display: flex; gap: 16px; padding: var(--space-md); }
+.gap > i { width: 60px; height: 20px; background: #9fb0e0; }

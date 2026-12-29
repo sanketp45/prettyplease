@@ -13,12 +13,13 @@ const DEV = "phase-development-server";
 function start(root, distDir, options) {
   return (globalThis.__prettypleaseStarted ||= new Promise((ok, no) => {
     if (process.env.__PRETTYPLEASE_PORT) return ok(process.env.__PRETTYPLEASE_PORT);
+    // The file on the disk behind an address such as /_next/static/chunks/page.js.
+    const built = (name) => { const base = path.resolve(root, distDir); return [path.join(base, "dev", name), path.join(base, name)].find((f) => f.startsWith(base + path.sep) && existsSync(f)); };
     async function locate({ url, line, col }, req) {
       let file = url;
       const chunk = /^https?:\/\/[^/]+(?:\/.*)?\/_next\/(static\/[^?]+)/.exec(url);
       if (chunk) {
-        const name = decodeURIComponent(chunk[1]), base = path.resolve(root, distDir);
-        const full = [path.join(base, "dev", name), path.join(base, name)].find((f) => f.startsWith(base + path.sep) && existsSync(f));
+        const full = built(decodeURIComponent(chunk[1]));
         if (!full) return null;
         file = `file://${full}`;
       }
@@ -32,7 +33,23 @@ function start(root, distDir, options) {
       const real = path.resolve(root, frame.file.startsWith("file://") ? fileURLToPath(frame.file) : frame.file.replace(/^webpack:\/\/[^/]*\//, ""));
       return real.startsWith(root + path.sep) && existsSync(real) ? `${path.relative(root, real)}${frame.line1 ? `:${frame.line1}` : ""}` : null;
     }
-    const prettyPlease = createPrettyPlease({ ...options, root, locate, shareKey: true });
+    // Turbopack names a stylesheet's files in its source map, and webpack in a comment above each part.
+    async function sources(address) {
+      const chunk = /\/_next\/(static\/.+\.css)$/.exec(address), full = chunk && built(chunk[1]);
+      if (!full) return [];
+      const css = readFileSync(full, "utf8"), names = [...css.matchAll(/\*\*\* css [^\n]*!([^!\n]+?) \*\*\*!/g)].map((m) => path.resolve(root, m[1]));
+      if (existsSync(`${full}.map`)) {
+        const map = JSON.parse(readFileSync(`${full}.map`, "utf8"));
+        for (const m of [map, ...(map.sections || []).map((s) => s.map)]) for (const from of m.sources || []) {
+          if (from.startsWith("file://")) names.push(fileURLToPath(from));
+          // "[project]" is this folder or one above it.
+          const part = /\[project\]\/(.+)$/.exec(from)?.[1];
+          for (let dir = root; part; dir = path.dirname(dir)) { names.push(path.join(dir, part)); if (dir === path.dirname(dir)) break; }
+        }
+      }
+      return [...new Set(names)].filter((f) => f.startsWith(root + path.sep) && existsSync(f));
+    }
+    const prettyPlease = createPrettyPlease({ ...options, root, locate, sources, shareKey: true });
     const server = http.createServer((req, res) => {
       const fail = () => { res.statusCode = 404; res.end(); };
       prettyPlease.handle(req, res, fail).catch(fail);

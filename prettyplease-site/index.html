@@ -128,7 +128,7 @@ footer { display: flex; justify-content: space-between; align-items: center; gap
 
   <div class="rise"><div class="wrap">
     <div class="window-top"><svg class="cherry" viewBox="0 0 32 32" aria-hidden="true"><path d="M10.5 20C11 13 14 7.5 21 4.5M22.5 19C23 13 22.5 8.5 21 4.5" stroke="#1d6b3c" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M21 4.5c3-2.6 6.6-2.4 9-.6-2.300 2.500-6 3-9 .6z" fill="#1d6b3c"/><circle cx="9.500" cy="23.500" r="6.500" fill="#cf1238"/><circle cx="23" cy="22.500" r="6.500" fill="#cf1238"/><path d="M6.200 22.300c.3-1.500 1.300-2.400 2.600-2.700M19.700 21.300c.3-1.500 1.300-2.400 2.600-2.700" stroke="#fff" stroke-width="1.500" fill="none" stroke-linecap="round" opacity=".8"/></svg>
-      <div class="window"><div class="bar"><i></i><i></i><i></i><span>localhost:3000</span><button class="play" id="play">Pause</button></div><div class="live" data-h="640"><iframe src="demo.html?s=0&amp;v=17" title="Demo: changing weight, colour and corners on a dashboard"></iframe></div></div>
+      <div class="window"><div class="bar"><i></i><i></i><i></i><span>localhost:3000</span><button class="play" id="play">Pause</button></div><div class="live" data-h="640"><iframe src="demo.html?s=0&amp;v=18" title="Demo: changing weight, colour and corners on a dashboard"></iframe></div></div>
     </div></div></div>
 <script>
 // The hero's entrance: the title is restyled live, then everything else arrives. Plays once per page load.
@@ -207,11 +207,11 @@ footer { display: flex; justify-content: space-between; align-items: center; gap
   <div class="plain" id="how">
   <section class="wrap show">
     <h2>Change it once, everywhere.</h2><p>Change one card and the others like it are outlined. Keep it to that one, or change them all together.</p>
-    <div class="card"><div class="live" data-h="600"><iframe src="demo.html?s=1&amp;v=17" title="Demo: Change it once, everywhere" loading="lazy"></iframe></div></div>
+    <div class="card"><div class="live" data-h="600"><iframe src="demo.html?s=1&amp;v=18" title="Demo: Change it once, everywhere" loading="lazy"></iframe></div></div>
   </section>
   <section class="wrap show">
     <h2>Stay in your design system.</h2><p>Type a value that isn’t in it and you get a warning. Then pick the right one from your own list.</p>
-    <div class="card"><div class="live" data-h="600"><iframe src="demo.html?s=2&amp;v=17" title="Demo: Stay in your design system" loading="lazy"></iframe></div></div>
+    <div class="card"><div class="live" data-h="600"><iframe src="demo.html?s=2&amp;v=18" title="Demo: Stay in your design system" loading="lazy"></iframe></div></div>
   </section>
   <section class="wrap" id="questions">
     <h2>Questions</h2>
@@ -325,7 +325,7 @@ $("#try").addEventListener("click", () => {
   hero.finish(); revealAll();
   play(false);
   if (window.__prettyplease) return window.__prettyplease.toggle(true);
-  document.body.append(Object.assign(document.createElement("script"), { src: "panel.js?v=17", onload: () => window.__prettyplease.toggle(true) }));
+  document.body.append(Object.assign(document.createElement("script"), { src: "panel.js?v=18", onload: () => window.__prettyplease.toggle(true) }));
 });
 addEventListener("click", (e) => { if (e.isTrusted && e.composedPath().some((n) => n.localName === "pretty-please-root")) play(false); }, true);
 </script>

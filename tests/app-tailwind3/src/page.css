@@ -1,0 +1,11 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --radius-lg: 12px;
+  --space-md: 16px;
+}
+.applied { @apply rounded-lg p-md; }
+.themed { border-radius: theme("borderRadius.lg"); }
+.by-hand { border-radius: 12px; }

@@ -1,0 +1,10 @@
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; }
+.page { padding: 24px; width: 320px; }
+.stack { display: flex; flex-direction: column; background: #f3f3f3; margin-bottom: 40px; }
+.block { padding: var(--space-md); background: #e4e9f7; border-radius: var(--radius-lg); }
+.gap-token { gap: var(--space-md); }
+.gap-raw { gap: 16px; }
+.margin-raw { margin-top: 16px; }
+.margin-token { margin-top: var(--space-md); }
+.gap-half { gap: 8px; }
+.margin-half { margin-top: 8px; }

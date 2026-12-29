@@ -1,0 +1,53 @@
+body {
+  margin: 0;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  width: 320px;
+}
+
+.card {
+  padding: var(--space-md);
+  background: #e4e9f7;
+}
+
+.linked {
+  border-radius: var(--radius-lg);
+}
+
+.typed {
+  border-radius: 12px;
+}
+
+.odd {
+  border-radius: 13px;
+}
+
+.chain {
+  --card-radius: var(--radius-lg);
+  border-radius: var(--card-radius);
+}
+
+.was-typed {
+  border-radius: 12px;
+}
+.now-linked {
+  border-radius: var(--radius-lg);
+}
+
+.was-linked {
+  border-radius: var(--radius-lg);
+}
+.now-typed {
+  border-radius: 12px;
+}
+
+.tight {
+  padding: 16px;
+  background: #e4e9f7;
+}

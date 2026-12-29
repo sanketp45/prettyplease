@@ -1,0 +1,12 @@
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; }
+.page { width: 320px; padding: 24px; }
+[data-testid] { background: #e4e9f7; margin-bottom: 8px; min-height: 40px; }
+
+.plain { padding: var(--space-md); border-radius: 12px; }
+.both { padding: var(--space-md); padding-inline: 16px; }
+/* On this page "start" is the right side. */
+.start { padding: var(--space-lg); padding-inline-start: 16px; }
+/* The token wins on the right, over a number typed for the same side. */
+.beaten { padding: var(--space-lg); padding-right: 16px; padding-inline-start: var(--space-md); }
+.corner { border-radius: var(--radius-lg); border-start-start-radius: 13px; }
+.vertical { writing-mode: vertical-rl; padding: var(--space-lg); padding-inline-start: 16px; }

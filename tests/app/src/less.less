@@ -1,0 +1,13 @@
+// The design system lives in Less, so the browser only ever sees numbers.
+@radius-lg: 12px;
+@space-md: 16px;
+@space-odd: 13px;
+
+:root {
+  --radius-lg: @radius-lg;
+  --space-md: @space-md;
+}
+.page { width: 320px; padding: 24px; }
+.flat { padding: @space-md; border-radius: @radius-lg; background: #e4e9f7; }
+.odd { padding: @space-odd; border-radius: @radius-lg + 1; background: #e4e9f7; }
+.linked { padding: var(--space-md); border-radius: var(--radius-lg); background: #e4e9f7; }

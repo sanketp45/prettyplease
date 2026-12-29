@@ -1,0 +1,15 @@
+@import "tailwindcss" source(none);
+@source "./Inline.jsx";
+
+/* "inline" makes Tailwind write the number in place of the name. */
+@theme inline {
+  --radius-lg: 12px;
+}
+
+:root {
+  --radius-lg: 12px;
+}
+
+.applied {
+  @apply rounded-lg;
+}

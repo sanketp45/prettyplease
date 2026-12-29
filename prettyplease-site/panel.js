@@ -122,7 +122,9 @@
             if (kind && v && CSS.supports("width", v) && !v.includes("%")) {
               ruler.style.width = v;
               const n = round(px(getComputedStyle(ruler).width), 1), name = p.replace(/^--(spacing|space|gap|padding|gutter|border-radius|radius|radii|rounded|corner)?-?/, "") || "default";
-              if (!kind.some((t) => t.px === n)) kind.push({ name: p, label: plainName(name), px: n });
+              const twin = kind.find((t) => t.px === n);
+              if (!twin) kind.push({ name: p, label: plainName(name), px: n, names: [p] });
+              else if (!twin.names.includes(p)) twin.names.push(p);
             }
             // Named text sizes, for the prompt only.
             if (/^--font(-family)?-(?!size|weight|style|feature|variation)(?!.*--)/.test(p)) for (const f of [v, rule.style.getPropertyValue(p).trim()]) {
@@ -148,10 +150,11 @@
     }
     // Tailwind on its own has no names, only a step size that everything is a multiple of.
     const step = top.getPropertyValue("--spacing").trim();
-    if (!spaces.length && step && CSS.supports("width", step)) {
+    let stepPx = 0;
+    if (step && CSS.supports("width", step)) {
       ruler.style.width = step;
-      const n = px(getComputedStyle(ruler).width);
-      if (n) for (const k of [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24]) spaces.push({ name: `spacing step ${k}`, label: `Step ${k}`, px: round(n * k, 1) });
+      const n = stepPx = px(getComputedStyle(ruler).width);
+      if (n && !spaces.length) for (const k of [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24]) spaces.push({ name: `spacing step ${k}`, label: `Step ${k}`, px: round(n * k, 1), names: [`calc(var(--spacing) * ${k})`] });
     }
     for (const list of [spaces, radii]) list.sort((a, b) => a.px - b.px);
     ruler.remove();
@@ -169,7 +172,7 @@
     const inUse = new Set([...used.values()].map((c) => c.hex));
     tokens.sort((a, b) => inUse.has(b.hex) - inUse.has(a.hex));
     const others = [...used.values()].filter((c) => !names.has(keyOf(c)) && !names.has(keyOf({ hex: c.hex, a: 1 }))).sort((a, b) => b.n - a.n).slice(0, 32).map(({ hex, a }) => ({ hex, a }));
-    return { names, tokens, others, sizes, spaces, radii, families };
+    return { names, tokens, others, sizes, spaces, radii, families, step: stepPx };
   }
   const familyName = (stack) => stack.split(",")[0].replace(/["']/g, "").trim().replace(/^__|_[0-9a-f]{6}$/g, "").replace(/_/g, " ");
   function siteFonts() {
@@ -272,6 +275,24 @@
   const tokenFor = (c) => site?.names.get(keyOf(c)) || site?.names.get(keyOf({ hex: c.hex, a: 1 }));
   // Anything over 999 means "fully round", however it is written.
   const sizeToken = (kind, n) => site?.[kind].find((t) => t.px === round(n, 1) || (kind === "radii" && t.px > 999 && n > 999));
+  const called = (name) => (name.startsWith("--") ? name : `spacing step ${name.match(/[\d.]+(?=\)$)/)?.[0] ?? name}`);
+  // "radius-lg" beside a corner radius only needs to say "lg".
+  const shortName = (name) => (name.startsWith("--") ? name.slice(2).replace(/^(spacing|space|gap|padding|gutter|border-radius|radius|radii|rounded|corner)-(?=.)/, "") : `step ${called(name).split(" ").at(-1)}`);
+  // A number you type or drag to follows the token of that size, unless you say otherwise.
+  // el -> property -> { n, name }: the token you picked for that number, or null to keep the number.
+  let choices = new WeakMap();
+  const choiceOf = (el, p, n) => { const c = choices.get(el)?.get(p); return c && Math.abs(c.n - n) < 0.1 ? c : null; };
+  const choiceFor = (el, ps, n, name) => { if (!choices.has(el)) choices.set(el, new Map()); for (const p of ps) choices.get(el).set(p, { n, name }); };
+  const cssName = (name) => (name.startsWith("--") ? `var(${name})` : name);
+  // What a change means: the token it follows, or else the plain value.
+  function meant(el, p) {
+    const v = edits.get(el)?.now[p], kind = p === "border-radius" ? "radii" : /^padding-|gap$|^--pp-space$/.test(p) ? "spaces" : null;
+    const t = kind && /^[\d.]+px$/.test(v || "") && px(v) && sizeToken(kind, px(v));
+    if (!t) return v;
+    const c = choiceOf(el, p, px(v));
+    if (c) return c.name ? cssName(c.name) : v;
+    return t.names.length === 1 ? cssName(t.names[0]) : v;
+  }
   const named = (kind, v) => { const t = /^-?[\d.]+px$/.test(v) && sizeToken(kind, px(v)); return t ? `${t.name} (${v})` : v; };
   const labelFor = (c) => { const n = tokenFor(c); return n && plainName(n); };
   const rgbToHsv = ([r, g, b]) => {
@@ -773,7 +794,7 @@
   function undo() {
     const last = history.pop();
     if (!last) { if (canUndo && !working()) step("undo"); return; }
-    for (const [t, p, v] of last.was) put(t, p, v);
+    for (const [t, p, v] of last.was) { put(t, p, v); choices.delete(t); }
     if (last.show?.isConnected && (selected !== last.show || mode !== last.mode)) select(last.show, last.mode);
     else if (selected) render();
     else sync();
@@ -781,6 +802,7 @@
   function resetAll() {
     for (const [el, e] of edits) for (const p of Object.keys(e.before)) put(el, p, undefined);
     edits.clear();
+    choices = new WeakMap();
     notes.clear();
     everywhere = false;
     history = [];
@@ -805,6 +827,14 @@
     if (prop === "font-size") { const name = site?.sizes.get(round(px(v), 1)); return v + (name ? ` (${name})` : ""); }
     return v;
   };
+  // Linking a value to its token changes nothing you can see, so the prompt says why it is asked for.
+  const isLink = (v) => /var\(/.test(v || "");
+  const linkLine = (label, before, v, after) => (!after || after === before
+    ? `${label}: a fixed ${before} → ${v}. It looks the same today, and that is intended: it must follow the design token from now on. Write the token itself, as ${v} or as the utility class that is made from that token, and not the number`
+    : `${label}: ${before} → ${v}, which is ${after} today. It must follow that design token from now on. Write the token itself, as ${v} or as the utility class that is made from that token, and not the number`);
+  // A typed number stays a number, even when a token has the same size: the panel said it isn't linked.
+  const typedNumber = (kind, v) => { const t = /^[\d.]+px$/.test(v) && px(v) && sizeToken(kind, px(v)); return t ? `${v}, as a plain number. I chose not to link it to ${called(t.names[0])}, so don't use the token here` : named(kind, v); };
+  const meantLine = (el, p, size = edits.get(el).now[p]) => { const v = meant(el, p); return isLink(v) ? `${v}, which is ${size} today. It must follow that design token from now on, so write the token itself and not the number` : typedNumber("spaces", v); };
   function lines(e, el, skip) {
     const out = [];
     const done = new Set([...e.quiet, ...skip]);
@@ -825,10 +855,11 @@
       out.push(`Border${sides}: ${px(n[p]) ? `none → ${n[p]} solid ${colour(n)}` : `${e.before[p]} ${colour(e.before)} → none`}`);
       for (const w of [...widths, "border-color"]) done.add(w);
     }
-    if (n["--pp-space"]) out.push(`Space ${e.space.side} ${e.space.other}: ${named("spaces", `${e.space.before}px`)} → ${named("spaces", n["--pp-space"])} (today it comes from ${e.space.from})`);
+    if (n["--pp-space"]) out.push(`Space ${e.space.side} ${e.space.other}: ${named("spaces", `${e.space.before}px`)} → ${meantLine(el, "--pp-space")} (today it comes from ${e.space.from})`);
     const size = (d, name) => n[`--pp-${d}`] && out.push(`${name}: ${SIZE[e.before[`--pp-${d}`]]} → ${n[`--pp-${d}`].startsWith("Fixed") ? `fixed at ${n[`--pp-${d}`].slice(6)}` : SIZE[n[`--pp-${d}`]]}`);
     // Direction and alignment read as one instruction, with the exact CSS beside it.
-    if (n["--pp-gap"]) out.push(`Space between all its items: ${e.gapWas} → ${named("spaces", n["--pp-gap"])} (use one gap on the container, not margins on the items)`);
+    if (n["--pp-gap"]) out.push(`Space between all its items: ${e.gapWas} → ${meantLine(el, "gap" in n ? "gap" : "--pp-gap", n["--pp-gap"])} (use one gap on the container, not margins on the items)`);
+    if (n["--pp-gap"]) done.add("gap");
     if (FLOW.some((p) => p in n)) {
       const flow = flowOf(el), used = flow === "grid" ? ["display", "grid-template-columns"] : flow === "none" ? ["display"] : ["display", "flex-direction", "align-items", "justify-content", "flex-wrap"];
       const css = used.filter((p) => p in n || p === "display" || p === "flex-direction").map((p) => `${p}: ${n[p] ?? read(el, p)}`).join("; ");
@@ -842,14 +873,17 @@
       const groups = new Map();
       for (const s of changed) {
         done.add(`${box}-${s}`);
-        const k = `${named("spaces", e.before[`${box}-${s}`])} → ${named("spaces", e.now[`${box}-${s}`])}`;
+        const was = e.before[`${box}-${s}`], now = meant(el, `${box}-${s}`);
+        const k = isLink(now) ? linkLine("", was, now, read(el, `${box}-${s}`)).slice(2) : `${named("spaces", was)} → ${box === "padding" ? typedNumber("spaces", now) : named("spaces", now)}`;
         groups.set(k, [...(groups.get(k) || []), s]);
       }
       for (const [k, sides] of groups) out.push(`${box[0].toUpperCase() + box.slice(1)} ${sides.length === 4 ? "on all sides" : sides.join(" and ")}: ${k}`);
     }
     for (const p of Object.keys(e.now)) {
       if (done.has(p) || !LABEL[p]) continue;
-      out.push(`${LABEL[p]}: ${p === "border-radius" && e.pill ? "fully round" : show(p, e.before[p])} → ${show(p, e.now[p])}`);
+      const v = meant(el, p);
+      if (isLink(v)) { out.push(linkLine(LABEL[p], p === "border-radius" && e.pill ? "fully round" : e.before[p], v, read(el, p))); continue; }
+      out.push(`${LABEL[p]}: ${p === "border-radius" && e.pill ? "fully round" : show(p, e.before[p])} → ${p === "border-radius" ? typedNumber("radii", e.now[p]) : /gap$/.test(p) ? typedNumber("spaces", e.now[p]) : show(p, e.now[p])}`);
     }
     return out;
   }
@@ -934,6 +968,376 @@
     }
     return [...out.values()];
   }
+
+  // ---------- is a value linked to its token? ----------
+  // Finds the declaration that wins for a property, and what it says:
+  //   linked: it uses var() that leads to a design token
+  //   typed: a plain number that equals a token
+  //   off: a plain number that matches no token
+  //   unknown: it can't be told, so nothing is shown
+  const CORNERS = ["border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius", "border-bottom-left-radius"];
+  const PADS = SIDES.map((s) => `padding-${s}`), MARGINS = SIDES.map((s) => `margin-${s}`), GAPS = ["row-gap", "column-gap"];
+  // property -> [its own name, its shorthand, its place in that shorthand]
+  const LONG = new Map([
+    ...CORNERS.map((p, i) => [p, [p, "border-radius", i]]), ...PADS.map((p, i) => [p, [p, "padding", i]]), ...MARGINS.map((p, i) => [p, [p, "margin", i]]), ...GAPS.map((p, i) => [p, [p, "gap", i]]),
+    ...["start-start", "start-end", "end-end", "end-start"].map((p) => [`border-${p}-radius`, [`border-${p}-radius`]]),
+    ...["padding", "margin"].flatMap((box) => ["block-start", "inline-end", "block-end", "inline-start"].map((p) => [`${box}-${p}`, [`${box}-${p}`, `${box}-${p.split("-")[0]}`, p.endsWith("end") ? 1 : 0]])),
+  ]);
+  // The names that mean the same side when they go by the direction of the text, such as padding-inline-start.
+  // In vertical text they could be one of several, so then it can't be told.
+  function sameSide(el, p) {
+    const s = getComputedStyle(el), rtl = s.direction === "rtl", upright = !s.writingMode.startsWith("horizontal"), start = rtl ? "right" : "left";
+    if (familyOf(p) === "gap") return { names: [] };
+    if (familyOf(p) === "radius") {
+      if (upright) return { names: ["start-start", "start-end", "end-start", "end-end"].map((x) => `border-${x}-radius`), unsure: true };
+      const [, block, inline] = p.split("-");
+      return { names: [`border-${block === "top" ? "start" : "end"}-${inline === start ? "start" : "end"}-radius`] };
+    }
+    const [box, side] = p.split("-"), across = side === "left" || side === "right";
+    if (upright) return { names: ["start", "end"].map((x) => `${box}-${across ? "block" : "inline"}-${x}`), unsure: true };
+    return { names: [across ? `${box}-inline-${side === start ? "start" : "end"}` : `${box}-block-${side === "top" ? "start" : "end"}`] };
+  }
+  // Splits on a character, but not inside brackets or quotes.
+  const splitTop = (text, at) => {
+    const out = [""];
+    let depth = 0;
+    for (const [t] of text.matchAll(/\\[\s\S]|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|[\s\S]/g)) {
+      if (/^[([]$/.test(t)) depth++;
+      if (/^[)\]]$/.test(t)) depth--;
+      t === at && !depth ? out.push("") : (out[out.length - 1] += t);
+    }
+    return out.map((x) => x.trim()).filter(Boolean);
+  };
+  const weigh = (a, b) => { for (let i = 0; i < Math.max(a.length, b.length); i++) { const d = (a[i] ?? 0) - (b[i] ?? 0); if (d) return d; } return 0; };
+  // How specific a selector is: ids, then classes, then tags.
+  function specificity(selector) {
+    const s = selector.replace(/\\([0-9a-f]{1,6}\s?|[\s\S])/gi, "x").replace(/"[^"]*"|'[^']*'/g, ""), n = [0, 0, 0];
+    const add = (m) => m.forEach((x, i) => { n[i] += x; });
+    for (let i = 0; i < s.length;) {
+      const m = /^(::?)?([#.])?([\w-]|[^\x00-\x7f])+|^\[[^\]]*\]/.exec(s.slice(i));
+      if (!m) { i++; continue; }
+      i += m[0].length;
+      const name = m[0].replace(/^:+/, "").toLowerCase();
+      let inside = null;
+      if (m[1] && s[i] === "(") {
+        const from = i + 1;
+        let depth = 0;
+        do { if (s[i] === "(") depth++; if (s[i] === ")") depth--; i++; } while (depth && i < s.length);
+        inside = s.slice(from, i - 1);
+      }
+      const most = (list) => splitTop(list, ",").map(specificity).sort(weigh).at(-1) || [0, 0, 0];
+      if (m[1] === "::" || (m[1] && /^(before|after|first-line|first-letter)$/.test(name))) n[2]++;
+      else if (m[1] && name === "where") continue;
+      else if (m[1] && /^(is|not|has|matches|any|-webkit-any)$/.test(name)) add(most(inside || ""));
+      else if (m[1]) { n[1]++; if (/^nth-(last-)?child$/.test(name) && / of /.test(inside)) add(most(inside.split(/ of /)[1])); }
+      else if (m[2] === "#") n[0]++;
+      else if (m[2] === "." || m[0][0] === "[") n[1]++;
+      else n[2]++;
+    }
+    return n;
+  }
+
+  // One class for each part of a selector list that an element must have to match. Null when there is a part without one.
+  function classesNeeded(selector) {
+    if (/[()[\]"'&]|\\[0-9a-f\s]/i.test(selector.replace(/\\[^0-9a-f\s]/gi, "_"))) return null;
+    const out = selector.replace(/\\,/g, "\\\u0001").split(",").map((part) => {
+      const last = part.trim().replace(/\\([>+~])/g, "\\$1\u0002").split(/\s+|[>+~](?!\u0002)/).at(-1).replace(/\u0002/g, "");
+      return /\.((?:\\.|[\w-])+)/.exec(last)?.[1].replace(/\\(.)/g, "$1").replace(/\u0001/g, ",");
+    });
+    return out.every(Boolean) ? new Set(out) : null;
+  }
+  const near = (el, list) => (list ? [...new Set([...list.any, ...[...el.classList].flatMap((c) => list.by.get(c) || [])])] : []);
+
+  // The page's rules about these properties, read once and kept until a stylesheet changes. A click only looks here.
+  let rules = null, sheetsSeen = [];
+  const sheetsNow = () => [...document.styleSheets, ...document.adoptedStyleSheets].flatMap((s) => { let n = -1; try { n = s.cssRules.length; } catch { /* another site's */ } return [s, n, s.disabled]; });
+  // True when the stylesheets are not the ones that were read.
+  const sheetsChanged = () => { const now = sheetsNow(), same = now.length === sheetsSeen.length && now.every((x, i) => x === sheetsSeen[i]); sheetsSeen = now; return !same; };
+  const FONTS = /^https:\/\/(fonts\.googleapis\.com|use\.typekit\.net|fonts\.bunny\.net|api\.fontshare\.com)\//; // only @font-face in there
+  function readRules() {
+    const out = { long: new Map(), vars: new Map(), blind: [] }, layers = { kids: new Map(), at: 0 }, all = [];
+    let order = 0, nameless = 0;
+    // Where a layer comes in the order. What is in no layer, or straight in a layer, beats the layers inside it.
+    const layerAt = (from, name) => (name ? name.split(".") : [`#${++nameless}`]).reduce((l, part) => {
+      if (!l.kids.has(part)) l.kids.set(part, { kids: new Map(), up: l, at: l.kids.size });
+      return l.kids.get(part);
+    }, from);
+    // Kept by the class each needs, so that a click only tries the rules that could be about the element.
+    const keep = (map, key, d) => {
+      if (!map.has(key)) map.set(key, { any: [], by: new Map() });
+      const list = map.get(key), needs = classesNeeded(d.selector);
+      all.push(d);
+      if (!needs) list.any.push(d);
+      else for (const c of needs) list.by.has(c) ? list.by.get(c).push(d) : list.by.set(c, [d]);
+    };
+    const declare = (style, c, sheet) => {
+      const base = { ...c, sheet, order: ++order };
+      for (const p of style) {
+        const long = LONG.get(p);
+        if (!long && !p.startsWith("--")) continue;
+        const d = { ...base, raw: style.getPropertyValue(p).trim(), important: style.getPropertyPriority(p) === "important" };
+        if (!long) { keep(out.vars, p, d); continue; }
+        // A shorthand with var() in it leaves its parts empty, so it is read instead.
+        if (!d.raw) d.raw = partOf(style, long);
+        keep(out.long, p, { ...d, order: ++order });
+      }
+    };
+    const walk = (list, c, sheet) => {
+      for (const rule of list) {
+        const type = rule.constructor.name;
+        if (type === "CSSStyleRule") {
+          // A nested rule is read as its full selector.
+          const full = !c.selector ? rule.selectorText : splitTop(rule.selectorText, ",").map((s) => (/&/.test(s) ? s.replace(/&/g, `:is(${c.selector})`) : `:is(${c.selector}) ${s}`)).join(", ");
+          const next = { ...c, selector: full, own: rule.selectorText };
+          declare(rule.style, next, sheet);
+          if (rule.cssRules.length) walk(rule.cssRules, next, sheet);
+        } else if (type === "CSSNestedDeclarations") declare(rule.style, c, sheet);
+        else if (type === "CSSMediaRule") walk(rule.cssRules, { ...c, media: [...c.media, rule.media.mediaText] }, sheet);
+        else if (type === "CSSSupportsRule") { if (CSS.supports(rule.conditionText)) walk(rule.cssRules, c, sheet); }
+        else if (type === "CSSLayerStatementRule") for (const n of rule.nameList) layerAt(c.layer, n);
+        else if (type === "CSSLayerBlockRule") walk(rule.cssRules, { ...c, layer: layerAt(c.layer, rule.name) }, sheet);
+        else if (type === "CSSImportRule") {
+          if (rule.supportsText && !CSS.supports(rule.supportsText)) continue;
+          const layer = rule.layerName == null ? c.layer : layerAt(c.layer, rule.layerName);
+          readSheet(rule.styleSheet, { ...c, layer, media: rule.media.mediaText ? [...c.media, rule.media.mediaText] : c.media }, rule.href);
+        } else if (/^CSS(Keyframes|StartingStyle|FontFace|Property|Page)/.test(type)) continue;
+        // @container, @scope and whatever comes next: they may count or not.
+        else if (rule.cssRules) walk(rule.cssRules, { ...c, unsure: true }, sheet);
+      }
+    };
+    const readSheet = (sheet, c, href) => {
+      if (sheet?.disabled) return;
+      let list = null;
+      try { list = sheet?.cssRules; } catch { /* another site's stylesheet */ }
+      if (list) walk(list, c, sheet);
+      else if (!FONTS.test(new URL(href || sheet?.href || "about:blank", location.href).href)) out.blind.push(c.media);
+    };
+    for (const sheet of [...document.styleSheets, ...document.adoptedStyleSheets]) readSheet(sheet, { layer: layers, media: sheet.media.mediaText ? [sheet.media.mediaText] : [] }, sheet.href);
+    const place = (l) => (l.up ? [...place(l.up), l.at] : []);
+    for (const d of all) d.layer = [...place(d.layer), Infinity];
+    return out;
+  }
+  // One side's share of a shorthand, such as the left of "8px var(--space-md)". Null when it can't be split.
+  function partOf(style, [, short, i]) {
+    const all = short && style.getPropertyValue(short).trim();
+    if (!all || splitTop(all, "/").length > 1) return null;
+    const v = splitTop(all, " ");
+    // One name may stand for several values.
+    return v[i] ?? v[i - 2] ?? v[0];
+  }
+  const applies = (media) => media.every((m) => matchMedia(m).matches);
+  const matches = (el, d) => { try { return el.matches(d.selector); } catch { return false; } };
+  // The declaration that wins on an element: !important, then inline, layers, specificity and order.
+  function winnerOf(el, list, inline) {
+    const found = list.filter((d) => applies(d.media) && matches(el, d)).map((d) => ({ ...d, weight: splitTop(d.selector, ",").filter((s) => { try { return el.matches(s); } catch { return false; } }).map(specificity).sort(weigh).at(-1) || [0, 0, 0] }));
+    if (inline?.raw !== "" && inline) found.push({ ...inline, inline: true, layer: [], weight: [0, 0, 0], order: 0 });
+    return found.sort((a, b) => a.important - b.important || !!a.inline - !!b.inline
+      || (a.important ? -1 : 1) * byLayer(a.layer, b.layer) || weigh(a.weight, b.weight) || a.order - b.order).at(-1) || null;
+  }
+  const byLayer = (a, b) => { for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1; return 0; };
+  const sheetTop = () => getComputedStyle(document.documentElement);
+  // Does this name lead to something defined for the whole site? It may go through names set closer to the element.
+  function leadsToToken(el, name, seen = new Set()) {
+    if (seen.has(name)) return false;
+    seen.add(name);
+    if (!name.startsWith("--tw-") && sheetTop().getPropertyValue(name).trim()) return true;
+    for (let n = el; n; n = n.parentElement) {
+      const own = n.style?.getPropertyValue(name).trim();
+      const w = winnerOf(n, near(n, rules.vars.get(name)), own ? { raw: own, important: n.style.getPropertyPriority(name) === "important" } : null);
+      if (w) return !w.unsure && namesIn(w.raw).some((k) => leadsToToken(n, k, seen));
+    }
+    return false;
+  }
+  const namesIn = (v) => [...v.matchAll(/var\(\s*(--[^\s,)]+)/g)].map((m) => m[1]);
+  const familyOf = (p) => (CORNERS.includes(p) ? "radius" : PADS.includes(p) ? "padding" : MARGINS.includes(p) ? "margin" : "gap");
+  const kindOf = (p) => (familyOf(p) === "radius" ? "radii" : "spaces");
+  const shortOf = (p) => LONG.get(p)[1];
+  // Was this changed here? Then the panel's own value is on the page, and not the one in the code.
+  const changedHere = (el, p) => { const now = edits.get(el)?.now || {}; return p in now || (/radius|gap/.test(familyOf(p)) && shortOf(p) in now); };
+  function inlineOf(el, p, names) {
+    const e = edits.get(el), took = changedHere(el, p) && (e.inline[p] || e.inline[shortOf(p)]);
+    if (took) return took[0] ? { raw: took[0], important: took[1] === "important" } : null;
+    for (const k of [...el.style].reverse()) {
+      const long = LONG.get(k);
+      if (k === p || names.includes(k)) return { raw: el.style.getPropertyValue(k).trim() || partOf(el.style, long), important: el.style.getPropertyPriority(k) === "important" };
+    }
+    return null;
+  }
+  function classify(el, p) {
+    const is = (state, more) => ({ p, state, ...more });
+    const { names, unsure } = sameSide(el, p), lists = [p, ...names].map((k) => rules.long.get(k)), s = getComputedStyle(el);
+    if (unsure && (names.some((k) => el.style.getPropertyValue(k)) || lists.slice(1).some((l) => near(el, l).some((d) => matches(el, d))))) return is("unknown");
+    const all = lists.flatMap((l) => near(el, l)), w = winnerOf(el, all, inlineOf(el, p, names));
+    if (!w) return is("none");
+    if (w.unsure || w.raw == null || all.some((d) => d.unsure && matches(el, d))) return is("unknown");
+    if (isLink(w.raw)) return is(namesIn(w.raw).some((n) => leadsToToken(el, n)) ? "linked" : "unknown", { raw: w.raw });
+    const m = /^(\d*\.?\d+)(px|rem)$/.exec(w.raw);
+    if (!m) return is(/^0(?![.\d])/.test(w.raw) ? "none" : "unknown", { raw: w.raw });
+    const n = m[1] * (m[2] === "rem" ? px(sheetTop().fontSize) : 1), info = { raw: w.raw, n: round(n, 1), w };
+    if (!n) return is("none", info);
+    // If the page shows something else, the wrong rule was found.
+    if (!changedHere(el, p) && Math.abs(px(s.getPropertyValue(p)) - n) > 0.1) return is("unknown", info);
+    const kind = kindOf(p), token = site[kind].find((t) => Math.abs(t.px - n) < 0.1);
+    if (token) return is("typed", { ...info, names: token.names });
+    const half = kind === "spaces" && site.step / 2;
+    if (inScale(kind, n, el) || (half && Math.abs(n / half - Math.round(n / half)) < 0.01)) return is("unknown", info);
+    return is("off", info);
+  }
+  // rounded-[12px] in the element's own classes is the number, typed by hand.
+  const inBrackets = (el, { raw, w }) => !w.inline && [...el.classList].some((c) => { const m = /\[(\d*\.?\d+)(px|rem)\]!?$/.exec(c); return m && `${+m[1]}${m[2]}` === raw.replace(/^[\d.]+/, (n) => +n) && w.selector.includes(CSS.escape(c)); });
+  // What to ask the dev server, which can see the code. Null when there is nothing to go by.
+  function questionFor(el, { p, raw, w }) {
+    const q = { family: familyOf(p), value: raw };
+    if (w.inline) return { ...q, places: placesOf(el), tag: el.tagName.toLowerCase() };
+    const file = w.sheet.ownerNode?.getAttribute?.("data-vite-dev-id"), href = w.sheet.href && new URL(w.sheet.href);
+    if (file) return { ...q, selector: w.own, file: file.replace(/\?.*$/, "") };
+    return href && href.origin === location.origin ? { ...q, selector: w.own, href: decodeURIComponent(href.pathname) } : null;
+  }
+
+  let checked = { el: null, list: [], spaces: [] }; // what was found on the selected element
+  const dismissed = new WeakMap(); // el -> the messages that were closed
+  async function look(el) {
+    const mine = (checked = { el, list: [], spaces: [] });
+    delete tell.dataset.checked;
+    if (!KEY || el.getRootNode() !== document) return;
+    rules ||= readRules();
+    const s = getComputedStyle(el), many = /flex|grid/.test(s.display) && items(el).length > 1;
+    const all = rules.blind.some(applies) ? [] : [...CORNERS, ...PADS, ...(many ? GAPS : [])].map((p) => classify(el, p));
+    // Only say something when the number is really in the code.
+    // The spaces around it, or between what is in it, may come from other elements.
+    mine.spaces = rules.blind.some(applies) ? [] : pairsFor(el).list.map(sourceOf).filter(Boolean).map((x) => ({ el: x.el, ...((x.el === el && all.find((y) => y.p === x.p)) || classify(x.el, x.p)) }));
+    const own = mine.spaces.filter((x) => x.el === el && MARGINS.includes(x.p));
+    const every = [...all.map((x) => Object.assign(x, { el })), ...mine.spaces.filter((x) => !all.some((y) => y.p === x.p && x.el === el))];
+    const maybe = every.filter((x) => /typed|off/.test(x.state) && !inBrackets(x.el, x)), asks = maybe.map((x) => questionFor(x.el, x)), known = asks.filter(Boolean);
+    const answers = known.length ? await ask("written", { values: known }).catch(() => []) : [];
+    maybe.forEach((x, i) => { if (!asks[i] || !answers[known.indexOf(asks[i])]) x.state = "unknown"; });
+    if (checked !== mine) return;
+    for (const x of mine.spaces) if (x.el === el) x.state = every.find((y) => y.el === el && y.p === x.p).state;
+    mine.list = [...all, ...own];
+    tell.dataset.checked = all.map((x) => `${x.p}=${x.state}`).join(" ");
+    for (const f of syncers) f();
+    if (picker?.light) picker.sync();
+    drawTold();
+  }
+  // The same value on several sides is one message.
+  function findings() {
+    const out = new Map(), el = selected;
+    if (el && checked.el === el) for (const x of checked.list) {
+      // Odd margins are common, so those only get the sign in their field.
+      if (!/typed|off/.test(x.state) || (x.state === "off" && MARGINS.includes(x.p)) || changedHere(el, x.p) || choiceOf(el, x.p, x.n)?.name === null) continue;
+      const family = familyOf(x.p), key = `${family} ${x.state} ${x.n}`;
+      if (dismissed.get(el)?.has(key)) continue;
+      out.has(key) ? out.get(key).props.push(x.p) : out.set(key, { key, family, state: x.state, value: `${x.n}px`, n: x.n, names: x.names, props: [x.p] });
+    }
+    // A number typed here that equals two tokens could follow either, so you choose.
+    const e = edits.get(el);
+    if (el && site && e) for (const [p, v] of Object.entries(e.now)) {
+      const all = !e.quiet.has(p) && /^[\d.]+px$/.test(v) && px(v) && !isLink(meant(el, p)) && !choiceOf(el, p, px(v)) && longsOf([p]);
+      const token = all && sizeToken(kindOf(all[0]), px(v));
+      if (!token) continue;
+      const family = familyOf(all[0]), n = round(px(v), 1), key = `${family} typed ${n}`;
+      if (dismissed.get(el)?.has(key)) continue;
+      if (!out.has(key)) out.set(key, { key, family, state: "typed", value: `${n}px`, n, names: token.names, props: [] });
+      const f = out.get(key);
+      f.props = [...new Set([...f.props, ...all])];
+    }
+    for (const f of out.values()) {
+      if (f.family === "padding") f.props.sort((a, b) => PADS.indexOf(a) - PADS.indexOf(b));
+      const sides = f.props.map((p) => p.split("-")[1]);
+      f.name = f.family === "margin" ? `Space ${{ top: "above", bottom: "below", left: "before", right: "after" }[sides[0]]} it` : f.family === "radius" ? "Corner radius" : f.family === "gap" ? (f.props.length > 1 ? "Gap" : LABEL[f.props[0]]) : `Padding${sides.length === 4 ? "" : ` ${sides.join(" and ")}`}`;
+    }
+    return [...out.values()];
+  }
+  const dismiss = (list) => {
+    if (!dismissed.has(selected)) dismissed.set(selected, new Set());
+    for (const f of list) dismissed.get(selected).add(f.key);
+    drawTold();
+  };
+  // Swaps a number for its token. Nothing moves on the page, but it is a change like any other.
+  function linkTo(props, name, stay, el = selected, key = once()) {
+    const css = cssName(name), was = checked.el === el ? checked.list : [];
+    const corners = props.filter((p) => CORNERS.includes(p));
+    transact(key, el, (set) => {
+      if (corners.length === 4) set(el, "border-radius", css);
+      else if (corners.length) set(el, "border-radius", CORNERS.map((p) => (corners.includes(p) ? css : was.find((x) => x.p === p)?.raw || getComputedStyle(el).getPropertyValue(p))).join(" "));
+      const rest = props.filter((p) => !corners.includes(p));
+      for (const p of GAPS.every((g) => rest.includes(g)) ? ["gap"] : rest) {
+        set(el, p, css);
+        edits.get(el).quiet.delete(p);
+      }
+    });
+    if (!stay) render();
+  }
+  // The properties behind a number in the panel. Null when it can't be linked, such as a space made by margins.
+  function longsOf(props) {
+    const all = props.flatMap((p) => (p === "border-radius" ? CORNERS : p === "gap" ? GAPS : CORNERS.includes(p) || PADS.includes(p) || GAPS.includes(p) ? [p] : []));
+    return !all.length || (familyOf(all[0]) === "gap" && flowOf(selected) === "none") ? null : all;
+  }
+  const uses = (raw, name) => (name.startsWith("--") ? namesIn(raw).includes(name) : raw.replace(/\s/g, "") === name.replace(/\s/g, ""));
+  // Where the space between two items comes from, when it is one gap or one margin and nothing else.
+  function sourceOf(p) {
+    if (isAuto(p)) return null;
+    const s = getComputedStyle(p.box), v = p.axis === "v", gap = v ? "row-gap" : "column-gap", [end, start] = v ? ["margin-bottom", "margin-top"] : ["margin-right", "margin-left"];
+    const parts = [
+      { el: p.box, p: gap, n: /flex|grid/.test(s.display) ? px(s.getPropertyValue(gap)) || 0 : 0 },
+      ...[[p.a, end], [p.b, start]].map(([el, m]) => ({ el, p: m, n: px(getComputedStyle(el).getPropertyValue(m)) || 0 })),
+    ].filter((x) => x.n);
+    return parts.length === 1 && Math.abs(parts[0].n - spaceOf(p)) < 0.5 ? parts[0] : null;
+  }
+  // What the panel knows about one property now, with your changes.
+  //   linked, typed or off as above; kept: a number you chose to keep; nothing: it can't be told
+  function judge(el, p, x) {
+    const now = edits.get(el)?.now || {}, key = p in now ? p : LONG.has(p) && changedHere(el, p) ? shortOf(p) : null;
+    const is = (state, n, names, more) => ({ el, p, key: key || p, edited: !!key, state: state === "typed" && choiceOf(el, key || p, n)?.name === null ? "kept" : state, n, names, ...more });
+    if (key) {
+      const v = meant(el, key), t = sizeToken(key === "border-radius" ? "radii" : "spaces", px(v));
+      if (isLink(v)) return is("linked", px(now[key]), null, { raw: v });
+      return t && px(v) ? is("typed", round(px(v), 1), t.names) : is(isOff(el, key) ? "off" : "", round(px(v), 1));
+    }
+    if (x?.state === "linked") return is("linked", null, null, { raw: x.raw });
+    return /typed|off/.test(x?.state) ? is(x.state, x.n, x.names) : is("");
+  }
+  // The same for a number in the panel, which may stand for several sides.
+  function stateOf({ props, space }) {
+    const el = selected, mine = checked.el === el ? checked : { list: [], spaces: [] };
+    let bits;
+    if (space) {
+      const from = "--pp-space" in (edits.get(space.b)?.now || {}) ? { el: space.b, p: "--pp-space" } : sourceOf(space);
+      bits = from ? [judge(from.el, from.p, mine.spaces.find((x) => x.el === from.el && x.p === from.p))] : [];
+    } else if (props.includes("--pp-gap") && flowOf(el) === "none") bits = "--pp-gap" in (edits.get(el)?.now || {}) ? [judge(el, "--pp-gap")] : [];
+    else bits = (longsOf(props) || []).map((p) => judge(el, p, mine.list.find((x) => x.p === p)));
+    const bad = ["typed", "off", "kept"].map((k) => bits.find((b) => b.state === k)).find(Boolean), edited = bits.some((b) => b.edited);
+    if (bad) return { ...bad, edited, bits };
+    return bits.length && bits.every((b) => b.state === "linked") ? { state: "linked", edited, bits, to: (name) => bits.every((b) => uses(b.raw, name)) } : { state: "", edited, bits };
+  }
+  // The token behind a linked number: the one it names, or the one of its size when it gets there through another name.
+  const tokenIn = (kind, st, n) => st.state === "linked" && (site[kind].flatMap((t) => t.names).find((name) => st.to(name)) || sizeToken(kind, n)?.names[0]);
+  // Makes a number in the panel follow a token of the same size.
+  function linkField(field, name, n) {
+    const { bits } = stateOf(field), rest = bits.filter((b) => !b.edited);
+    for (const b of bits) if (b.edited && !isLink(edits.get(b.el).now[b.key])) choiceFor(b.el, [b.key], n, name);
+    const same = bits.filter((b) => b.edited && isLink(edits.get(b.el).now[b.key]));
+    const list = [...rest, ...same].filter((b) => LONG.has(b.p) && !(b.raw && uses(b.raw, name)));
+    if (list.length) linkTo(list.map((b) => b.p), name, true, list[0].el);
+    else sync();
+  }
+  function keepNumber(field, n) {
+    const { bits } = stateOf(field), back = bits.filter((b) => b.edited && isLink(edits.get(b.el).now[b.key]));
+    for (const b of bits) choiceFor(b.el, [b.key, b.p], n, null);
+    if (back.length) transact(once(), back[0].el, (set) => { for (const k of new Set(back.map((b) => b.key))) set(back[0].el, k, undefined); });
+    else sync();
+  }
+  // The styles changed while the panel was open: the tokens and rules may be different ones now.
+  function refresh() {
+    if (!sheetsChanged()) return;
+    rules = null;
+    if (site) site = { ...site, ...siteColors() };
+  }
+  let settling = 0;
+  new MutationObserver(() => {
+    clearTimeout(settling);
+    settling = setTimeout(() => { if (selected?.isConnected) { refresh(); look(selected); sync(); } }, 100);
+  }).observe(document.head, { childList: true, subtree: true, characterData: true });
 
   const fiberOf = (el) => el[Object.keys(el).find((k) => k.startsWith("__reactFiber$"))];
   const places = new WeakMap();
@@ -1135,6 +1539,15 @@
     .shape.spaces u{height:12px;border:solid #ff7ad6;border-width:0 1.5px;background:rgba(255,36,189,.25)}
     .shape.radii u{width:14px;height:14px;border:solid #d9d9d9;border-width:1.5px 0 0 1.5px}
     .tip{margin-top:8px;padding-top:8px;border-top:1px solid #444}
+    div.tip{position:sticky;bottom:-12px;margin:8px -12px -12px;padding:10px 12px;background:#2c2c2c;display:flex;align-items:center;gap:10px}
+    .tip p{flex:1}.tip.careful{color:#ffc04d}.tip b{font-weight:600}
+    .tip button{height:28px;padding:0 12px;border-radius:6px;background:#ffc04d;color:#2b1a00;font-weight:600;flex:none}.tip button:hover{background:#ffd07a}
+    .tip.good{color:#fff}.tip.good b{color:#9fd3fb}.tip:not(.careful) button{background:#444;color:#fff}.tip:not(.careful) button:hover{background:#555}
+    .mark{flex:0 1 auto;max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:6px;font-size:11px;color:#9fd3fb}.mark:empty{display:none}
+    .mark.loose{flex:none;overflow:visible;color:#ffc04d}.f .mark i{width:12px;height:26px;color:inherit;cursor:inherit}
+    .f:has(.mark:not(:empty)) input{min-width:22px}
+    .f:has(.mark.to):not(:hover,:focus-within) .more,.f:is(:hover,:focus-within):has(.more) .mark.to{display:none}
+    .f .more{width:20px;height:26px;place-items:center;border-radius:5px}.f .more:hover{color:#fff;background:#4a4a4a}
     .cr{display:grid;grid-template-columns:1fr 24px 24px;gap:4px;align-items:center}
     .paint{overflow:hidden}
     .paint .name{flex:1;width:0;min-width:0;padding:0 4px 0 0;text-overflow:ellipsis}
@@ -1196,6 +1609,8 @@
     .tell .row{display:flex;align-items:center;gap:8px}.tell .row+.row{border-top:1px solid rgba(43,26,0,.2);padding-top:10px}
     .tell .row{justify-content:space-between}.tell .row b{min-width:0;font-size:15px;line-height:20px;font-weight:600;display:flex;align-items:center;gap:6px;overflow-wrap:anywhere}
     .tell .row u{width:14px;height:14px;border-radius:4px;flex:none;box-shadow:inset 0 0 0 1px rgba(43,26,0,.3)}
+    .tell .warn{position:relative}.tell .warn:has(.shutit) h2{padding-right:24px}.tell .shutit{position:absolute;right:8px;top:9px;width:24px;height:24px;padding:0;color:#2b1a00}.tell .shutit:hover{background:rgba(43,26,0,.12)}
+    .tell .row .tok{font-size:12px;line-height:16px}.tell .link{background:#2b1a00;color:#fff;max-width:none}.tell .link:hover{background:#4a3208}
     .tell .same{background:#2c2c2c;color:#fff}.tell .same h2 i{color:#6cb8f5}
     .tell .same .go{background:#444;max-width:none}.tell .same .go:hover{background:#555}
     .tell .seg button{flex:1;height:28px;padding:0 4px;border-radius:5px;font-weight:500;max-width:none}
@@ -1236,11 +1651,17 @@
   let syncers = [];
 
   // A number you can type, step with the arrow keys, or drag by its icon.
-  function number({ label, ic, letter, text, tokens, raw, get, set, unit = "", min = -Infinity, max = Infinity, step = 1, props }) {
+  function number({ label, ic, letter, text, tokens, raw, get, set, unit = "", min = -Infinity, max = Infinity, step = 1, props, space }) {
     const input = h("input", { "aria-label": label, inputmode: "decimal", spellcheck: "false" });
     const clamp = (n) => round(Math.min(max, Math.max(min, n)));
     const apply = (n) => { set(clamp(n)); };
-    input.addEventListener("input", () => { if (/^-?\d+(\.\d+)?$/.test(input.value.trim())) apply(+input.value); });
+    input.addEventListener("input", () => { if (/^-?\d+(\.\d+)?$/.test(input.value.trim())) { apply(+input.value); follow(); } });
+    // Typing the number that is already in the code links it as well. A gap is shared, so that takes a click.
+    const field = tokens && site[tokens].length > 0 && { props, space };
+    const follow = () => {
+      const st = field && !space && stateOf(field);
+      if (st?.state === "typed" && !st.edited && st.names.length === 1 && st.n === round(+input.value, 1)) linkTo(st.bits.filter((b) => b.state === "typed").map((b) => b.p), st.names[0], true, selected, history.at(-1)?.key);
+    };
     input.addEventListener("focus", () => input.select());
     input.addEventListener("blur", () => sync());
     input.addEventListener("keydown", (e) => {
@@ -1264,9 +1685,29 @@
     const box = h("label", { class: "f", title: label }, grip, input, unit && h("em", {}, unit));
     // Clicking the number shows the design system's own sizes, when it has any.
     if (tokens && site[tokens].length) {
-      input.addEventListener("click", () => openSizes({ label, tokens, box, now: raw || get, set: (n) => { set(n); input.value = text?.() ?? round(get()); } }));
+      const open = () => openSizes({ label, tokens, box, props, space, now: raw || get, set: (n) => { set(n); input.value = text?.() ?? round(get()); } });
+      input.addEventListener("click", open);
+      // The gap has a menu of its own there already.
+      if (!text) box.append(h("button", { class: "car more", title: "Choose a token", "aria-label": `${label}: choose a token`, "aria-haspopup": "dialog", html: icon(I.chevron, 12), onclick: () => {
+        if (picker?.box === box) return hidePicker();
+        open();
+        focusList();
+      } }));
       input.addEventListener("keydown", (e) => e.key === "Enter" && picker?.light && hidePicker());
     }
+    // Beside the number: the token it follows, or a sign that it follows none.
+    const mark = field && h("span", { class: "mark" });
+    if (mark) input.after(mark);
+    if (mark) syncers.push(() => {
+      const n = (raw || get)(), st = stateOf(field), name = !text?.() && tokenIn(tokens, st, n), loose = /typed|off/.test(st.state);
+      const words = name ? shortName(name) : "";
+      if (mark.dataset.is !== `${st.state}${words}`) {
+        mark.dataset.is = `${st.state}${words}`;
+        mark.replaceChildren(...(words ? [words] : loose ? [h("i", { html: icon(I.flag, 12) })] : []));
+        mark.className = `mark${words ? " to" : loose ? " loose" : ""}`;
+      }
+      box.title = name ? `${label}: follows ${called(name).replace(/^--/, "")}` : st.state === "typed" ? `${label}: a plain number, not linked to your token` : st.state === "off" ? `${label}: not in your design system` : label;
+    });
     syncers.push(() => {
       if (root.activeElement !== input) input.value = text?.() ?? round(get());
       const e = edits.get(selected), mine = props.filter((p) => p in (e?.now || {}));
@@ -1402,7 +1843,7 @@
   function spaceRows(el) {
     return around.list.map((p, i) => {
       const label = around.inside ? `${describe(edge(p.a, true)).kind} to ${describe(edge(p.b)).kind.toLowerCase()}` : p.axis === "v" ? (p.b.contains(el) ? "Above it" : "Below it") : p.b.contains(el) ? "Before it" : "After it";
-      const f = number({ label: `Space: ${label}`, ic: p.axis, min: 0, tokens: "spaces", props: [], get: () => round(spaceOf(p), 0), set: (n) => setSpace(p, n) });
+      const f = number({ label: `Space: ${label}`, ic: p.axis, min: 0, tokens: "spaces", props: [], space: p, get: () => round(spaceOf(p), 0), set: (n) => setSpace(p, n) });
       f.querySelector("input").dataset.gap = i;
       syncers.push(() => { f.classList.toggle("chg", !!edits.get(p.b)?.now["--pp-space"]); f.classList.toggle("off", isOff(p.b, "--pp-space")); });
       const row = h("div", { class: "sp" }, h("span", { title: `${nameOf(edge(p.a, true))} to ${nameOf(edge(p.b))}` }, label), f);
@@ -1639,31 +2080,72 @@
   };
   const focusList = () => (pick.querySelector(".list [aria-pressed=true]") || pick.querySelector(".list button"))?.focus();
 
-  // The design system's spaces or corner sizes, beside the number you clicked. You can keep typing.
-  function openSizes({ label, tokens, box, now, set }) {
+  // The design system's spaces or corner sizes by name, beside the number you clicked. You can keep typing.
+  function openSizes({ label, tokens, box, props, space, now, set }) {
     if (picker?.box === box) return;
     hidePicker();
-    const title = tokens === "radii" ? "Corner radius" : "Spacing";
-    const list = menuList(site[tokens].map((t) => {
-      const shape = h("span", { class: `shape ${tokens}` }, h("u"));
+    const field = { props, space };
+    const choose = (t, name) => {
+      const st = stateOf(field);
+      if (st.state === "linked" && tokenIn(tokens, st, now()) === name) return;
+      gesture = ++gestures;
+      set(t.px);
+      linkField(field, name, t.px);
+      gesture = 0;
+      picker?.warn?.();
+    };
+    const rows = site[tokens].flatMap((t) => t.names.map((name) => {
+      const shape = h("span", { class: `shape ${tokens}` }, h("u")), size = t.px > 999 ? "Full" : String(t.px);
       if (tokens === "radii") shape.firstChild.style.borderTopLeftRadius = `${Math.min(14, t.px / 2)}px`;
       else shape.firstChild.style.width = `${Math.max(2, Math.min(18, t.px / 3))}px`;
-      return h("button", { "data-n": t.px, "aria-label": `${label}: ${t.px > 999 ? "fully round" : t.px}`, onclick: () => {
-        if (sizeToken(tokens, now()) === t) return;
-        gesture = ++gestures;
-        set(t.px);
-        gesture = 0;
-      } }, shape, h("span", { class: "sn" }, t.px > 999 ? "Full" : String(t.px)));
+      const called = name.startsWith("--") ? name.slice(2) : t.label;
+      return { t, name, called, size, b: h("button", { "data-n": t.px, title: called, onclick: () => choose(t, name) }, shape, h("span", { class: "sn" }, called), h("span", { class: "tick", html: icon(I.tick, 12) }), h("span", { class: "sz" }, size)) };
     }));
-    pick.setAttribute("aria-label", title);
-    pick.replaceChildren(popHead([title], title, () => {}), list, h("p", { class: "note tip" }, "From your design system. You can also type any number."));
+    const tip = h("div", { class: "note tip", role: "status" });
+    pick.setAttribute("aria-label", `${label}: your tokens`);
+    pick.replaceChildren(popHead(["Your tokens"], "Your tokens", () => {}), menuList(rows.map((r) => r.b)), tip);
     pick.style.display = "block";
     pick.scrollTop = 0;
-    picker = { light: true, box, top: box.getBoundingClientRect().top - 8, sync: () => {
-      const t = sizeToken(tokens, now());
-      for (const b of list.children) b.setAttribute("aria-pressed", String(+b.dataset.n === t?.px));
-    } };
+    let said = null; // the number and state that the line under the list is about
+    const say = (about, look, ...kids) => { said = about; tip.className = `note tip ${look}`; tip.replaceChildren(...kids.filter(Boolean)); };
+    const plainTip = () => say(null, "", h("p", {}, "Pick one, or type any number."));
+    const what = (st) => `${round(now(), 1)} ${st.state}`;
+    picker = {
+      light: true, box, field, top: box.getBoundingClientRect().top - 8,
+      sync: () => {
+        const n = now(), st = stateOf(field), t = sizeToken(tokens, n), mine = tokenIn(tokens, st, n);
+        for (const r of rows) {
+          const on = mine ? r.name === mine : !st.state && r.t === t;
+          r.b.setAttribute("aria-pressed", String(on));
+          r.b.setAttribute("aria-label", `${label}: ${r.t.px > 999 ? "fully round" : r.t.px}, ${r.called}${on && mine ? ", linked" : ""}`);
+        }
+        // Never keep a line, or its button, about a number that is no longer there.
+        if (said !== null && said !== what(st)) plainTip();
+      },
+      // Said once the typing has paused. It takes the place of the card beside the panel.
+      warn: () => {
+        const n = round(now(), 1), st = stateOf(field), mine = tokenIn(tokens, st, n), plainly = (name) => called(name).replace(/^--/, "");
+        const act = (text, run) => h("button", { onclick: () => { run(); picker?.warn?.(); } }, text);
+        const shared = st.bits.some((b) => b.el !== selected && !b.edited && GAPS.includes(b.p));
+        if (mine) {
+          const picked = st.bits.some((b) => b.edited && choiceOf(b.el, b.key, n)?.name);
+          say(what(st), "good", h("p", {}, h("b", {}, `Linked to ${plainly(mine)}. `), "If it changes, this changes too."),
+            st.edited && !picked && act("Unlink", () => keepNumber(field, n)));
+        } else if (/typed|kept/.test(st.state) && st.n === n) {
+          const one = st.names.length === 1 && plainly(st.names[0]);
+          if (!one) say(what(st), "careful", h("p", {}, h("b", {}, `${st.names.length === 2 ? "Two" : st.names.length} tokens are ${n}. `), "Pick one to link it."));
+          else say(what(st), st.state === "kept" ? "" : "careful", h("p", {}, h("b", {}, "Not linked. "), `If ${one} changes later, this won’t.`),
+            act(shared ? "Link all gaps" : "Link", () => linkField(field, st.names[0], n)));
+        } else if (st.state === "off") {
+          const near = rows.filter((r) => r.t.px <= 999).sort((a, b) => Math.abs(a.t.px - n) - Math.abs(b.t.px - n))[0];
+          say(what(st), "careful", h("p", {}, h("b", {}, "Not in your design system. "), near && `Nearest is ${near.called} (${near.size}).`));
+        } else plainTip();
+        placePick();
+      },
+    };
+    plainTip();
     picker.sync();
+    drawTold();
     placePicker();
   }
 
@@ -1842,13 +2324,19 @@
     draw();
   }
   function hidePicker() {
+    // The card beside the panel takes over from the line in the list.
+    if (picker?.light) { clearTimeout(telling); telling = setTimeout(drawTold, 0); }
     picker = null;
     pick.style.display = "none";
     pick.replaceChildren();
     placeTell();
   }
   function closePicker() {
-    if (picker.light) return hidePicker();
+    if (picker.light) {
+      const back = pick.contains(root.activeElement) && picker.box?.querySelector(".more");
+      hidePicker();
+      return back && back.focus();
+    }
     const { paint, back } = picker;
     hidePicker();
     if (!selected) return;
@@ -2088,12 +2576,26 @@
   // Two cards of their own beside the panel: what isn't in the design system, and what else is like this.
   function drawTold() {
     const off = selected ? strays() : [], n = selected && twins.length ? Math.max(1, copiesNow - 1) : 0;
-    const now = JSON.stringify([off.map((x) => x.what), n, everywhere]);
+    // One message at a time: what the open list says about its own number isn't said here too.
+    const there = picker?.warn && selected ? stateOf(picker.field).bits : [], found = findings().filter((f) => !f.props.some((p) => there.some((b) => b.el === selected && b.p === p)));
+    const typed = found.filter((f) => f.state === "typed"), strange = found.filter((f) => f.state === "off");
+    for (const b of there) {
+      const e = edits.get(b.el), x = b.state === "off" && b.edited && stray(b.el, e, b.key), i = x ? off.findIndex((o) => o.what === `${x.name} ${x.value}`) : -1;
+      if (i >= 0) off.splice(i, 1);
+    }
+    picker?.warn?.();
+    for (const f of strange) { const value = String(f.n), what = `${f.name} ${value}`; if (!off.some((x) => x.what === what)) off.push({ name: f.name, value, what }); }
+    const now = JSON.stringify([off.map((x) => x.what), found, n, everywhere]);
     if (now !== told) {
       told = now;
       const title = (i, text) => h("h2", {}, h("i", { html: icon(i) }), text);
+      const close = (list) => list.length > 0 && h("button", { class: "ib shutit", title: "Dismiss", "aria-label": "Dismiss", html: icon(I.close), onclick: () => dismiss(list) });
       tell.replaceChildren(
-        ...(off.length ? [h("section", { class: "warn" }, title(I.flag, off.length > 1 ? `${off.length} not in your design system` : "Not in your design system"),
+        ...typed.map((f) => h("section", { class: "warn" }, title(I.flag, `${f.name} is ${f.value}, but not linked to your token`), close([f]),
+          h("div", { class: "row" }, h("span", {}, "Matches"), h("b", { class: "tok" }, f.names.length > 1 ? `${f.names.length} tokens` : called(f.names[0]))),
+          h("p", {}, "If the token changes later, this won’t."),
+          ...f.names.slice(0, 4).map((name) => h("button", { class: "link", onclick: () => linkTo(f.props, name) }, f.names.length > 1 ? `Link to ${called(name)}` : "Link to token")))),
+        ...(off.length ? [h("section", { class: "warn" }, title(I.flag, off.length > 1 ? `${off.length} not in your design system` : "Not in your design system"), close(strange),
           ...off.map((x) => h("div", { class: "row" }, h("span", {}, x.name), h("b", {}, x.css && h("u", { style: `background:${x.css}` }), x.value))))] : []),
         ...(n ? [h("section", { class: "same" }, title(I.copies, everywhere ? `${n} other${n > 1 ? "s" : ""} will change too` : `${n} other${n > 1 ? "s" : ""} like this on the page`), which,
           h("button", { class: "go", onclick: () => { twins[shown++ % twins.length]?.scrollIntoView({ block: "center", behavior: "smooth" }); } }, n > 1 ? "Show me the next one" : "Show me"))] : []));
@@ -2244,7 +2746,7 @@
     if (!selected) tell.style.display = "none";
     // Wait for a pause in the typing or dragging, so the panel doesn't jump.
     clearTimeout(telling);
-    telling = setTimeout(drawTold, 250);
+    telling = setTimeout(drawTold, picker?.warn ? 600 : 250);
     [...which.children].forEach((b, i) => { b.textContent = i ? `All ${same}` : "Only this one"; b.setAttribute("aria-pressed", String(everywhere === !!i)); });
     if (KEY) mainBtn.textContent = working() ? "Making it pretty…" : n ? `Apply to code · ${n}` : "No changes yet";
     else if (!mainBtn.dataset.busy) mainBtn.textContent = n ? `Copy prompt · ${n} change${n > 1 ? "s" : ""}` : "Change something first";
@@ -2282,7 +2784,9 @@
     pop.style.display = el ? "block" : "none";
     bar.style.display = el ? "none" : "flex";
     if (el) {
+      refresh();
       site ||= { ...siteColors(), fonts: siteFonts(), styles: siteStyles() };
+      if (moved) look(el);
       render();
       if (moved) place();
       if (moved && KEY) lookUp([el]).then(() => selected === el && sync());
@@ -2375,7 +2879,7 @@
   // Keep the page's own shortcuts out of our fields.
   for (const t of ["keydown", "keyup", "keypress"]) host.addEventListener(t, (e) => e.stopPropagation());
   for (const t of ["pointerup", "pointercancel"]) addEventListener(t, () => { gesture = 0; }, true);
-  addEventListener("resize", () => selected && place());
+  addEventListener("resize", () => { if (selected) { place(); look(selected); } });
 
   document.documentElement.append(host);
   window.__prettyplease = { toggle, prompt, reset: resetAll };
