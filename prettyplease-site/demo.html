@@ -26,8 +26,8 @@ h3 { font-weight: 600; font-size: 18px; line-height: 1.25; }
 .find { display: flex; align-items: center; gap: var(--spacing-sm); background: var(--color-paper); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; color: var(--color-soft); margin-bottom: 10px; } kbd { font: 500 12px/1 "Hanken Grotesk", sans-serif; margin-left: auto; }
 .side a { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 6px; } .side a.here { background: var(--color-fog); font-weight: 600; } .side mark { margin-left: auto; background: var(--color-coal); color: #fff; font-size: 12px; font-weight: 600; line-height: 18px; min-width: 18px; text-align: center; border-radius: 9px; } .side h4 { font-size: 13px; font-weight: 500; color: var(--color-soft); padding: 16px 8px 6px; } .low { margin-top: auto; }
 .home main { flex: 1; min-width: 0; } .bar-top { display: flex; align-items: center; gap: var(--spacing-md); height: 54px; padding: 0 var(--spacing-xl); border-bottom: 1px solid var(--line); } .bar-top b { font-weight: 600; margin-right: auto; } .bar-top .button { padding: 7px 14px; border-radius: 6px; } .bar-top i { border-radius: 50%; background: var(--color-fog); color: var(--color-coal); }
-.body { padding: var(--spacing-xl); } .body > p { color: var(--color-soft); } .body h2 { font-size: 32px; font-weight: 400; letter-spacing: -.03em; margin-top: 2px; } .hours { transition: background-color .3s linear, border-radius .3s linear; }
-.nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--spacing-lg); margin-top: 20px; } .num { background: var(--color-paper); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--spacing-lg); transition: padding .3s linear, background-color .3s linear; } .num h3 { font-size: 14px; font-weight: 500; } .num strong { font-size: 40px; margin-top: var(--spacing-xs); } .num p { color: var(--color-soft); font-size: 13px; }
+.body { padding: var(--spacing-xl); } .body > p { color: var(--color-soft); } .body h2 { font-size: 32px; line-height: 1.1; font-weight: 400; margin-top: 2px; } .hours { transition: background-color .3s linear, border-radius .3s linear; }
+.nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--spacing-lg); margin-top: 20px; } .num { background: var(--color-paper); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--spacing-lg); transition: padding .3s linear, background-color .3s linear; } .num h3 { font-size: 14px; font-weight: 500; } .num strong { font-size: 32px; margin-top: var(--spacing-xs); } .num p { color: var(--color-soft); font-size: 13px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-lg); margin-top: var(--spacing-lg); } .box { background: var(--color-paper); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--spacing-lg); min-height: 280px; } .box h3 { font-size: 15px; }
 .bars { height: 220px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 14px; align-items: end; margin-top: var(--spacing-md); } .bars span { text-align: center; font-size: 13px; color: var(--color-soft); } .bars b { color: var(--color-ink); font-weight: 600; } .bars u { display: block; height: calc(var(--n) * 5px); background: var(--color-coal); border-radius: 4px 4px 0 0; margin-block: 3px 5px; }
 .wages { width: 100%; margin-top: var(--spacing-lg); } .wages .grid { stroke: var(--line); fill: none; } .wages polygon { fill: var(--color-fog); opacity: .45; } .wages polyline { fill: none; stroke: var(--color-coal); stroke-width: 2.5; stroke-linejoin: round; } .wages circle { fill: var(--color-paper); stroke: var(--color-coal); stroke-width: 2.5; } .wages text { font-size: 13px; fill: var(--color-soft); text-anchor: middle; }
@@ -46,6 +46,7 @@ nav { display: flex; align-items: baseline; gap: 28px; padding: 22px 32px; font-
 .bar { background: var(--color-sky); color: #2f3a4a; } .kitchen { background: var(--color-sand); color: #4d4030; } .floor { background: var(--color-sage); color: #2f4335; } .holiday { background: repeating-linear-gradient(135deg, #f4f4f6 0 5px, #e9e9ee 5px 10px); color: #55555c; } .open span { background: #fff; border: 1.5px dashed #b9b9c2; color: #3a3a40; } .open th { color: var(--color-coal); }
 @media (max-width: 1000px) { .side { display: none; } }
 @media (max-width: 700px) { .nums { grid-template-columns: repeat(2, 200px); } .two { grid-template-columns: 1fr; } }
+#replay { position: fixed; right: 16px; bottom: 16px; z-index: 2147483647; font: 600 14px/36px "Hanken Grotesk", system-ui, sans-serif; padding: 0 14px; border: 0; border-radius: 8px; background: #fff; color: #1a1a1a; box-shadow: 0 0 0 1px rgba(0,0,0,.12), 0 4px 14px rgba(0,0,0,.12); cursor: pointer; } #replay[hidden] { display: none; } #replay:hover { background: var(--color-mist); } #replay:focus-visible { outline: 2px solid #0c8ce9; outline-offset: 2px; }
 #ptr { position: fixed; left: 0; top: 0; width: 26px; z-index: 2147483647; pointer-events: none; opacity: 0; transition: transform .7s cubic-bezier(.3,.1,.2,1), opacity .3s; } #ptr[data-on] { opacity: 1; } #ptr[data-down] svg { scale: .82; } #ptr svg { display: block; transition: scale .12s; transform-origin: 0 0; }
 </style>
 <noscript><style>.scene[data-s="0"] { display: flex; }</style></noscript>
@@ -107,15 +108,15 @@ window.fetch = async (url, init) => {
   return say({ job, canUndo: history.length > 0 });
 };
 </script>
-<script src="panel.js?v=20"></script>
+<script src="panel.js?v=21"></script>
 <script>
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const root = document.querySelector("pretty-please-root").shadowRoot, $ = (s) => root.querySelector(s), $$ = (s) => [...root.querySelectorAll(s)];
 const ptr = document.querySelector("#ptr"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let seen = false, taken = false, paused = calm, ready = calm || scene !== "0" || parent === window;
+let ended = false, again = false, seen = false, taken = false, paused = calm, ready = calm || scene !== "0" || parent === window;
 const going = () => ready && seen && !taken && !paused && !document.hidden;
-const hold = async (ms) => { for (let t = 0; t < ms; t += 50) { await wait(50); while (!going()) await wait(150); } };
-const show = () => ptr.toggleAttribute("data-on", ready && !taken && !paused && seen);
+const hold = async (ms) => { for (let t = 0; t < ms; t += 50) { await wait(50); while (!going() && !again) await wait(150); if (again) throw again; } };
+const show = () => ptr.toggleAttribute("data-on", ready && !ended && !taken && !paused && seen);
 new IntersectionObserver(([e]) => { seen = e.isIntersecting; show(); }, { threshold: scene === "0" ? 0.15 : 0.35 }).observe(page);
 // A visitor's own click or key takes over from the player.
 for (const t of ["pointerdown", "keydown"]) addEventListener(t, (e) => { if (e.isTrusted) { taken = true; show(); parent.postMessage("taken", location.origin); } }, true);
@@ -180,10 +181,9 @@ const corner = async (n) => {
 const weight = async (v) => { const s = $('select[aria-label="Weight"]'); await to(s); await hold(300); s.value = v; s.dispatchEvent(new Event("change", { bubbles: true })); await hold(1300); };
 const apply = async () => { await click($(".main")); await done(); await hold(1200); };
 const PLAY = {
-  // A heavier heading, then another text style from the site's own list, then less space between the four cards
+  // A heavier heading, then less space between the four cards
   0: async () => {
-    await pick(q("h2"), 0.3, 0.6); await weight("700"); await open("Text styles on this site"); await hold(1300);
-    await click($$(".pick .list button").find((b) => b.textContent.includes("Display"))); await hold(1300); await shut();
+    await pick(q("h2"), 0.3, 0.6); await weight("700"); await hold(900); await shut();
     const a = q(".num").getBoundingClientRect(), box = q(".nums").getBoundingClientRect();
     await pick(q(".nums"), (a.right + 8 - box.left) / box.width, 0.5); await hold(900);
     await click(field("Gap between columns")); await hold(1100); await click($('.pick .list [data-n="12"]')); await hold(1500); await shut(); await apply();
@@ -200,7 +200,22 @@ const PLAY = {
     $('.pick [aria-label="Close"]')?.click(); await hold(400); await apply();
   },
 };
-(async () => { for (;;) { while (!going()) await wait(150); await clean(); show(); try { await PLAY[scene](); } catch (e) { console.error(e); await wait(2000); } } })();
+// Each story plays once and stays on its result, so what was changed is still there to look at and try.
+(async () => {
+  for (;;) {
+    while (ended || !going()) await wait(150);
+    again = false;
+    try { await clean(); show(); await PLAY[scene](); $('.job [aria-label=Dismiss]') && dismiss(); ended = true; show(); parent.postMessage("ended", location.origin); }
+    catch (e) { if (!again) { console.error(e); await wait(2000); } }
+  }
+})();
+window.replay = () => { again = !ended; ended = taken = paused = false; show(); };
+// The first demo has its button in the window's bar. The others show theirs here, when nothing is open.
+if (scene !== "0" || parent === window) {
+  const b = Object.assign(document.createElement("button"), { id: "replay", textContent: "Replay", hidden: true });
+  b.addEventListener("click", () => window.replay()); document.documentElement.append(b);
+  setInterval(() => { b.hidden = !(ended || taken) || $(".pop").getClientRects().length > 0; }, 200);
+}
 </script>
 </body>
 </html>
