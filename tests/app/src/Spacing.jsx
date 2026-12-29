@@ -16,5 +16,6 @@ createRoot(document.getElementById("root")).render(
     <Pair id="margin-raw" className="" second="margin-raw" />
     <Pair id="margin-token" className="" second="margin-token" />
     <Pair id="both" className="gap-half" second="margin-half" />
+    <section className="plain"><div className="block">One</div><div className="block margin-token">Two</div></section>
   </main>,
 );

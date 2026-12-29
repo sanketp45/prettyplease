@@ -260,3 +260,12 @@ test("spacing: Link all gaps changes the container, Link changes the margin", as
   expect(await prompt(page)).toContain("Margin top: a fixed 16px → var(--space-md)");
   await expectNothing(page);
 });
+
+test("spacing: a gap made of margins is named too", async ({ page }) => {
+  await open(page, "/spacing.html");
+  await page.locator(".plain").scrollIntoViewIfNeeded();
+  const box = await page.locator(".plain").boundingBox();
+  await page.mouse.click(box.x + 6, box.y + box.height / 2);
+  const gap = ui(page).locator(".f", { has: page.locator('input[aria-label="Gap between items"]') });
+  await expect(gap.locator(".mark")).toHaveText("md");
+});

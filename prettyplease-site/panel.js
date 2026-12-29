@@ -1304,7 +1304,11 @@
     if (space) {
       const from = "--pp-space" in (edits.get(space.b)?.now || {}) ? { el: space.b, p: "--pp-space" } : sourceOf(space);
       bits = from ? [judge(from.el, from.p, mine.spaces.find((x) => x.el === from.el && x.p === from.p))] : [];
-    } else if (props.includes("--pp-gap") && flowOf(el) === "none") bits = "--pp-gap" in (edits.get(el)?.now || {}) ? [judge(el, "--pp-gap")] : [];
+    } else if (props.includes("--pp-gap") && flowOf(el) === "none") {
+      // Spaces made of margins: named when every one of them follows a token.
+      const from = pairsIn(el).map(sourceOf), each = from.map((x) => x && judge(x.el, x.p, mine.spaces.find((y) => y.el === x.el && y.p === x.p)));
+      bits = "--pp-gap" in (edits.get(el)?.now || {}) ? [judge(el, "--pp-gap")] : each.every((b) => b?.state === "linked") ? each : [];
+    }
     else bits = (longsOf(props) || []).map((p) => judge(el, p, mine.list.find((x) => x.p === p)));
     const bad = ["typed", "off", "kept"].map((k) => bits.find((b) => b.state === k)).find(Boolean), edited = bits.some((b) => b.edited);
     if (bad) return { ...bad, edited, bits };

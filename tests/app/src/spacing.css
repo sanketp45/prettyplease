@@ -8,3 +8,4 @@ body { margin: 0; font: 16px/1.5 system-ui, sans-serif; }
 .margin-token { margin-top: var(--space-md); }
 .gap-half { gap: 8px; }
 .margin-half { margin-top: 8px; }
+.plain { padding: 20px; background: #f3f3f3; margin-bottom: 40px; }

@@ -5,12 +5,12 @@
 <title>Demo: a rota app, with Pretty Please running on it</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://images.unsplash.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style id="tokens">:root { --radius-sm: 4px; --radius-md: 12px; --radius-lg: 28px; }</style>
 <style data-vite-dev-id="demo.css">
 :root {
   --color-paper: #ffffff; --color-coal: #262626; --color-mist: #f6f6f5; --color-fog: #e9e9e7; --color-stone: #dcdcd9; --color-sky: #dce5f0; --color-sage: #dbe7dc; --color-sand: #f0e6d5; --color-ink: #1a1a1a; --color-soft: #5c5c5a; --line: #e6e6e4;
   --font-body: "Hanken Grotesk", system-ui, sans-serif; --font-display: "Fraunces", Georgia, serif;
-  --spacing-xs: 4px; --spacing-sm: 8px; --spacing-md: 16px; --spacing-lg: 24px; --spacing-xl: 32px;
+  --radius-sm: 4px; --radius-md: 12px; --radius-lg: 28px;
+  --spacing-xs: 4px; --spacing-sm: 8px; --spacing-md: 12px; --spacing-lg: 16px; --spacing-xl: 24px; --spacing-2xl: 32px;
 }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; }
@@ -25,20 +25,20 @@ h3 { font-weight: 600; font-size: 18px; line-height: 1.25; }
 .who { display: flex; align-items: center; gap: 9px; padding: 0 6px 12px; } .home i { font: 600 11px/26px "Hanken Grotesk", sans-serif; width: 26px; height: 26px; border-radius: 6px; background: var(--color-coal); color: #fff; text-align: center; flex: none; } .who b { font-weight: 600; }
 .find { display: flex; align-items: center; gap: var(--spacing-sm); background: var(--color-paper); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; color: var(--color-soft); margin-bottom: 10px; } kbd { font: 500 12px/1 "Hanken Grotesk", sans-serif; margin-left: auto; }
 .side a { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 6px; } .side a.here { background: var(--color-fog); font-weight: 600; } .side mark { margin-left: auto; background: var(--color-coal); color: #fff; font-size: 12px; font-weight: 600; line-height: 18px; min-width: 18px; text-align: center; border-radius: 9px; } .side h4 { font-size: 13px; font-weight: 500; color: var(--color-soft); padding: 16px 8px 6px; } .low { margin-top: auto; }
-.home main { flex: 1; min-width: 0; } .bar-top { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 var(--spacing-lg); border-bottom: 1px solid var(--line); } .bar-top b { font-weight: 600; margin-right: auto; } .bar-top .button { padding: 7px 14px; border-radius: 6px; } .bar-top i { border-radius: 50%; background: var(--color-fog); color: var(--color-coal); }
-.body { padding: var(--spacing-lg); } .body > p { color: var(--color-soft); } .body h2 { font-size: 32px; font-weight: 400; letter-spacing: -.03em; margin-top: 2px; } .hours { transition: background-color .3s linear, border-radius .3s linear; }
-.nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--spacing-md); margin-top: 20px; } .num { background: var(--color-paper); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--spacing-md); transition: padding .3s linear, background-color .3s linear; } .num h3 { font-size: 14px; font-weight: 500; } .num strong { font-size: 32px; margin-top: 4px; } .num p { color: var(--color-soft); font-size: 13px; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-md); margin-top: 16px; } .box { background: var(--color-paper); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--spacing-md); min-height: 280px; } .box h3 { font-size: 15px; }
-.bars { height: 220px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 14px; align-items: end; margin-top: 12px; } .bars span { text-align: center; font-size: 13px; color: var(--color-soft); } .bars b { color: var(--color-ink); font-weight: 600; } .bars u { display: block; height: calc(var(--n) * 5px); background: var(--color-coal); border-radius: 4px 4px 0 0; margin-block: 3px 5px; }
-.wages { width: 100%; margin-top: 16px; } .wages .grid { stroke: var(--line); fill: none; } .wages polygon { fill: var(--color-fog); opacity: .45; } .wages polyline { fill: none; stroke: var(--color-coal); stroke-width: 2.5; stroke-linejoin: round; } .wages circle { fill: var(--color-paper); stroke: var(--color-coal); stroke-width: 2.5; } .wages text { font-size: 13px; fill: var(--color-soft); text-anchor: middle; }
-.button { display: inline-block; background: var(--color-coal); color: #fff; font-weight: 600; padding: 12px 24px; border-radius: var(--radius-sm); }
-strong { display: block; font-size: 36px; line-height: 1.1; letter-spacing: -.04em; margin-top: 8px; }
+.home main { flex: 1; min-width: 0; } .bar-top { display: flex; align-items: center; gap: var(--spacing-md); height: 54px; padding: 0 var(--spacing-xl); border-bottom: 1px solid var(--line); } .bar-top b { font-weight: 600; margin-right: auto; } .bar-top .button { padding: 7px 14px; border-radius: 6px; } .bar-top i { border-radius: 50%; background: var(--color-fog); color: var(--color-coal); }
+.body { padding: var(--spacing-xl); } .body > p { color: var(--color-soft); } .body h2 { font-size: 32px; font-weight: 400; letter-spacing: -.03em; margin-top: 2px; } .hours { transition: background-color .3s linear, border-radius .3s linear; }
+.nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--spacing-lg); margin-top: 20px; } .num { background: var(--color-paper); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--spacing-lg); transition: padding .3s linear, background-color .3s linear; } .num h3 { font-size: 14px; font-weight: 500; } .num strong { font-size: 40px; margin-top: var(--spacing-xs); } .num p { color: var(--color-soft); font-size: 13px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-lg); margin-top: var(--spacing-lg); } .box { background: var(--color-paper); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--spacing-lg); min-height: 280px; } .box h3 { font-size: 15px; }
+.bars { height: 220px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 14px; align-items: end; margin-top: var(--spacing-md); } .bars span { text-align: center; font-size: 13px; color: var(--color-soft); } .bars b { color: var(--color-ink); font-weight: 600; } .bars u { display: block; height: calc(var(--n) * 5px); background: var(--color-coal); border-radius: 4px 4px 0 0; margin-block: 3px 5px; }
+.wages { width: 100%; margin-top: var(--spacing-lg); } .wages .grid { stroke: var(--line); fill: none; } .wages polygon { fill: var(--color-fog); opacity: .45; } .wages polyline { fill: none; stroke: var(--color-coal); stroke-width: 2.5; stroke-linejoin: round; } .wages circle { fill: var(--color-paper); stroke: var(--color-coal); stroke-width: 2.5; } .wages text { font-size: 13px; fill: var(--color-soft); text-anchor: middle; }
+.button { display: inline-block; background: var(--color-coal); color: #fff; font-weight: 600; padding: var(--spacing-md) var(--spacing-xl); border-radius: var(--radius-sm); }
+strong { display: block; font-size: 36px; line-height: 1.1; letter-spacing: -.04em; margin-top: var(--spacing-sm); }
 nav { display: flex; align-items: baseline; gap: 28px; padding: 22px 32px; font-size: 15px; } nav b { font-weight: 700; font-size: 20px; letter-spacing: -.02em; margin-right: auto; }
-.site nav b, .class h3 { font-family: var(--font-display); } .site h2 { font-family: var(--font-display); font-size: 46px; padding: var(--spacing-sm) var(--spacing-xl) 0; } .site > p { padding: 10px 32px 18px; color: var(--color-soft); } .site > .button { margin-left: 32px; }
-.row { display: grid; grid-template-columns: repeat(3, minmax(224px, 1fr)); gap: var(--spacing-md); padding: 28px 32px 0; align-items: start; }
-.class { background: var(--color-mist); border-radius: var(--radius-sm); padding: var(--spacing-md); transition: border-radius .3s linear, background-color .3s linear; } .class img { height: 176px; border-radius: 2px; } .class h3 { margin-top: 16px; } .class p { color: var(--color-soft); font-size: 15px; }
+.site nav b, .class h3 { font-family: var(--font-display); } .site h2 { font-family: var(--font-display); font-size: 46px; padding: var(--spacing-sm) var(--spacing-2xl) 0; } .site > p { padding: 10px 32px 18px; color: var(--color-soft); } .site > .button { margin-left: 32px; }
+.row { display: grid; grid-template-columns: repeat(3, minmax(224px, 1fr)); gap: var(--spacing-lg); padding: 28px 32px 0; align-items: start; }
+.class { background: var(--color-mist); border-radius: var(--radius-sm); padding: var(--spacing-lg); transition: border-radius .3s linear, background-color .3s linear; } .class img { height: 176px; border-radius: 2px; } .class h3 { margin-top: var(--spacing-lg); } .class p { color: var(--color-soft); font-size: 15px; }
 
-.dash { position: relative; padding: 44px 12px; } .stats { display: flex; flex-direction: column; gap: var(--spacing-md); width: 188px; } .stat { background: var(--color-mist); border-radius: var(--radius-sm); padding: var(--spacing-md); transition: border-radius .3s linear; } .stat h3 { font-size: 15px; } .stat p { color: var(--color-soft); font-size: 14px; }
+.dash { position: relative; padding: 44px 12px; } .stats { display: flex; flex-direction: column; gap: var(--spacing-lg); width: 188px; } .stat { background: var(--color-mist); border-radius: var(--radius-sm); padding: var(--spacing-lg); transition: border-radius .3s linear; } .stat h3 { font-size: 15px; } .stat p { color: var(--color-soft); font-size: 14px; }
 .app { position: absolute; left: 224px; top: 44px; width: 860px; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 13px; line-height: 1.3; }
 .app header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; font-size: 15px; } .app header b { font-weight: 600; } .app header i { font-style: normal; font-size: 12px; color: var(--color-soft); background: var(--color-mist); border-radius: var(--radius-sm); padding: 3px 7px; } .app header u { text-decoration: none; margin-left: 170px; background: var(--color-coal); color: #fff; border-radius: 6px; padding: 7px 12px; font-size: 13px; font-weight: 600; }
 .app table { border-collapse: collapse; width: 100%; table-layout: fixed; } .app th, .app td { border-top: 1px solid var(--line); border-left: 1px solid var(--line); height: 54px; padding: var(--spacing-xs); text-align: left; vertical-align: middle; } .app th { font-weight: 600; padding-left: 12px; border-left: 0; } .app tr:first-child th { height: 38px; font-weight: 500; color: var(--color-soft); } .app tr:first-child th + th { border-left: 1px solid var(--line); padding-left: 8px; } .app th small { display: block; font-size: 12px; font-weight: 400; color: var(--color-soft); }
@@ -46,12 +46,6 @@ nav { display: flex; align-items: baseline; gap: 28px; padding: 22px 32px; font-
 .bar { background: var(--color-sky); color: #2f3a4a; } .kitchen { background: var(--color-sand); color: #4d4030; } .floor { background: var(--color-sage); color: #2f4335; } .holiday { background: repeating-linear-gradient(135deg, #f4f4f6 0 5px, #e9e9ee 5px 10px); color: #55555c; } .open span { background: #fff; border: 1.5px dashed #b9b9c2; color: #3a3a40; } .open th { color: var(--color-coal); }
 @media (max-width: 1000px) { .side { display: none; } }
 @media (max-width: 700px) { .nums { grid-template-columns: repeat(2, 200px); } .two { grid-template-columns: 1fr; } }
-.plans h2 { font-size: 34px; padding: var(--spacing-lg) var(--spacing-xl) 0; } .plans > p { padding: 6px 32px 0; color: var(--color-soft); } .plans .row { padding: var(--spacing-lg) var(--spacing-xl) 0; }
-.plan { min-height: 220px; background: var(--color-sky); padding: var(--spacing-md); border-radius: var(--radius-md); transition: border-radius .4s, padding .3s; } .plan:nth-child(2) { background: var(--color-sage); } .plan:nth-child(3) { background: var(--color-sand); } .plan strong { font-size: 30px; margin-top: var(--spacing-sm); } .plan p { font-size: 14px; color: var(--color-soft); margin-top: var(--spacing-sm); }
-.plan.loose { border-radius: 12px; }
-.token { position: fixed; left: 32px; bottom: 28px; z-index: 2147483647; width: 224px; padding: 12px; border-radius: 10px; background: var(--color-coal); color: #fff; font-size: 13px; line-height: 18px; transition: opacity .2s; } .token[data-away] { opacity: 0; pointer-events: none; } .token b { display: block; font: 500 13px/18px ui-monospace, Menlo, monospace; margin-bottom: 8px; }
-.token div { display: flex; gap: 4px; } .token button { flex: 1; font: 600 13px/28px "Hanken Grotesk", sans-serif; color: #fff; background: #444; border: 0; border-radius: 6px; cursor: pointer; } .token button[aria-pressed=true] { background: #fff; color: #1a1a1a; } .token button:focus-visible { outline: 2px solid #3ea6f5; outline-offset: 2px; }
-@media (max-width: 700px) { .token { width: 184px; } }
 #ptr { position: fixed; left: 0; top: 0; width: 26px; z-index: 2147483647; pointer-events: none; opacity: 0; transition: transform .7s cubic-bezier(.3,.1,.2,1), opacity .3s; } #ptr[data-on] { opacity: 1; } #ptr[data-down] svg { scale: .82; } #ptr svg { display: block; transition: scale .12s; transform-origin: 0 0; }
 </style>
 <noscript><style>.scene[data-s="0"] { display: flex; }</style></noscript>
@@ -82,10 +76,6 @@ nav { display: flex; align-items: baseline; gap: 28px; padding: 22px 32px; font-
   <article class="stat"><h3>Wage bill</h3><strong>£2,397</strong><p>£103 under budget</p></article>
   <article class="stat"><h3>Open shifts</h3><strong>2</strong><p>Thursday and Saturday</p></article>
 </div></div>
-<div class="scene plans" data-s="3"><h2>Pick a plan</h2><p>Change it whenever your team does.</p>
-  <div class="row"><article class="plan loose"><h3>One café</h3><strong>£19</strong><p>Up to 10 people</p></article><article class="plan"><h3>A few</h3><strong>£49</strong><p>Up to 40 people</p></article><article class="plan"><h3>Lots</h3><strong>£99</strong><p>As many as you like</p></article></div>
-  <div class="token" role="group" aria-label="Change the token radius-md"><b>--radius-md</b><div><button data-n="12" aria-pressed="true">12px</button><button data-n="28" aria-pressed="false">28px</button></div></div>
-</div>
 <div id="ptr"><svg viewBox="0 0 24 24"><path d="M5 2.500l14.500 9.300-6.600 1.300-3.300 6.200z" fill="#111" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/></svg></div>
 <script>
 // The panel below is the real one from the package. Only the step that writes to files is stood in for here,
@@ -97,15 +87,14 @@ const applied = document.querySelector("#applied"), parts = [...page.querySelect
 parts.forEach((p, i) => (p.dataset.p = i));
 const twins = (el) => parts.filter((p) => p.tagName === el.tagName && el.className && p.className === el.className);
 let job = null, history = [];
-const FILES = ["Home.jsx", "PhotoCard.jsx", "StatCard.jsx", "PlanCard.jsx"];
+const FILES = ["Home.jsx", "PhotoCard.jsx", "StatCard.jsx"];
 window.__prettypleaseKey = "demo";
 const real = window.fetch;
 window.fetch = async (url, init) => {
   if (!String(url).startsWith("/__prettyplease/")) return real(url, init);
   const what = String(url).split("/").pop(), body = init?.body ? JSON.parse(init.body) : {};
   const say = (d) => new Response(JSON.stringify(d), { headers: { "content-type": "application/json" } });
-  // Only the last demo has a number typed by hand to find: the corners of .loose.
-  if (what === "written") return say(body.values.map((v) => scene === "3" && v.selector === ".plan.loose"));
+  if (what === "written") return say(body.values.map(() => false));
   if (what === "where") return say(body.places.map(() => ({ found: [], notYours: [] })));
   if (what === "apply") {
     const all = /Make the same change to each/.test(body.prompt); let css = "", n = 0;
@@ -118,7 +107,7 @@ window.fetch = async (url, init) => {
   return say({ job, canUndo: history.length > 0 });
 };
 </script>
-<script src="panel.js?v=19"></script>
+<script src="panel.js?v=20"></script>
 <script>
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const root = document.querySelector("pretty-please-root").shadowRoot, $ = (s) => root.querySelector(s), $$ = (s) => [...root.querySelectorAll(s)];
@@ -177,20 +166,9 @@ async function type(label, value) {
 async function click(el) { if (!el) return; await to(el); el.click(); await hold(700); }
 const byText = (box, t) => $$(`${box} button`).find((b) => b.textContent.trim().startsWith(t));
 async function done() { while (/Making/.test($(".job").innerText)) await wait(100); await hold(1800); }
-// The last demo has the token itself on the page, so you can see what follows it.
-const token = page.querySelector(".token");
-const setToken = (n) => { document.querySelector("#tokens").textContent = `:root { --radius-sm: 4px; --radius-md: ${n}px; --radius-lg: ${n === "28" ? 40 : 28}px; }`; for (const b of token.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.n === n)); };
-if (token) {
-  document.documentElement.append(token); document.documentElement.append(ptr);
-  for (const b of token.querySelectorAll("button")) b.addEventListener("click", () => setToken(b.dataset.n));
-  // Out of the way when the panel needs the room.
-  const apart = () => { const a = token.getBoundingClientRect(), hit = [".pop", ".pick", ".tell"].some((s) => { const b = $(s)?.getBoundingClientRect(); return b?.width && b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top; }); token.toggleAttribute("data-away", hit); requestAnimationFrame(apart); };
-  apart();
-}
-const change = async (n) => { await click(token.querySelector(`[data-n="${n}"]`)); await hold(1500); };
 const dismiss = () => { const b = $(".job [aria-label=Dismiss]"); if (b?.getClientRects().length) b.click(); };
 const shut = async () => { dismiss(); $('.pick [aria-label="Close"]')?.click(); $('.pop .head [aria-label="Close"]')?.click(); await hold(500); };
-const clean = async () => { if (token) setToken("12"); dismiss(); window.__prettyplease.reset(); applied.textContent = ""; history = []; job = null; window.__prettyplease.toggle(false); window.__prettyplease.toggle(true); await hold(700); };
+const clean = async () => { dismiss(); window.__prettyplease.reset(); applied.textContent = ""; history = []; job = null; window.__prettyplease.toggle(false); window.__prettyplease.toggle(true); await hold(700); };
 const open = async (name) => { const b = $$("button").find((x) => new RegExp(name, "i").test(x.title || x.getAttribute("aria-label") || "")); await click(b); };
 const q = (s) => page.querySelector(s), qa = (s) => [...page.querySelectorAll(s)];
 // Choosing from the design system's own lists.
@@ -202,20 +180,24 @@ const corner = async (n) => {
 const weight = async (v) => { const s = $('select[aria-label="Weight"]'); await to(s); await hold(300); s.value = v; s.dispatchEvent(new Event("change", { bubbles: true })); await hold(1300); };
 const apply = async () => { await click($(".main")); await done(); await hold(1200); };
 const PLAY = {
-  // The basics, all from the design system
-  0: async () => { await pick(q("h2"), 0.3, 0.6); await weight("700"); await pick(q(".hours"), 0.8, 0.03); await colour("Sage"); await corner(12); await apply(); },
+  // A heavier heading, then another text style from the site's own list, then less space between the four cards
+  0: async () => {
+    await pick(q("h2"), 0.3, 0.6); await weight("700"); await open("Text styles on this site"); await hold(1300);
+    await click($$(".pick .list button").find((b) => b.textContent.includes("Display"))); await hold(1300); await shut();
+    const a = q(".num").getBoundingClientRect(), box = q(".nums").getBoundingClientRect();
+    await pick(q(".nums"), (a.right + 8 - box.left) / box.width, 0.5); await hold(900);
+    await click(field("Gap between columns")); await hold(1100); await click($('.pick .list [data-n="12"]')); await hold(1500); await shut(); await apply();
+  },
   // One change, then everywhere
   1: async () => { await pick(q(".class")); await colour("Sky"); await hold(900); await click(byText(".tell", "All")); await hold(1300); await apply(); },
-  // A value from outside the system, then the right one
-  2: async () => { await pick(q(".stat")); await open("Open appearance"); await type("Corner radius", "13"); await hold(1700); await corner(12); await hold(600); await apply(); },
-  // The token changes and one card is left behind. Link it, and it follows. Then a number you type links itself.
-  3: async () => {
-    await change("28"); await change("12");
-    await pick(q(".loose")); await hold(1200); await click(byText(".tell", "Link to token")); await hold(700); await apply(); await shut();
-    await change("28"); await change("12");
-    await pick(q(".loose")); const f = field("Padding left and right"); await click(f); f.focus({ preventScroll: true }); f.select();
-    for (const v of ["2", "24"]) { f.value = v; await wait(170); } f.dispatchEvent(new Event("input", { bubbles: true }));
-    await hold(2400); await click(byText(".pick .tip", "Unlink")); await hold(1800); await click(byText(".pick .tip", "Link")); await hold(1800); await shut();
+  // A number from outside the system, then one from it, which links itself. Unlink it, and link it again
+  2: async () => {
+    await pick(q(".stat")); await open("Open appearance"); await reach("Corner radius");
+    const f = field("Corner radius"); await click(f);
+    const write = async (v) => { f.focus({ preventScroll: true }); f.select(); await hold(300); for (let n = 1; n <= v.length; n++) { f.value = v.slice(0, n); await wait(170); } f.dispatchEvent(new Event("input", { bubbles: true })); await hold(2300); };
+    await write("13"); await write("12");
+    await click(byText(".pick .tip", "Unlink")); await hold(1700); await click(byText(".pick .tip", "Link")); await hold(1500);
+    $('.pick [aria-label="Close"]')?.click(); await hold(400); await apply();
   },
 };
 (async () => { for (;;) { while (!going()) await wait(150); await clean(); show(); try { await PLAY[scene](); } catch (e) { console.error(e); await wait(2000); } } })();
