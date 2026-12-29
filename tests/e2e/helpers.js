@@ -30,6 +30,8 @@ export async function state(page, id, prop = "border-top-left-radius") {
   await page.getByTestId(id).scrollIntoViewIfNeeded();
   await pick(page, id);
   const tell = page.locator("pretty-please-root .tell");
-  await expect(tell).toHaveAttribute("data-checked", /=/);
-  return Object.fromEntries((await tell.getAttribute("data-checked")).split(" ").map((x) => x.split("=")))[prop];
+  // The panel looks again when a stylesheet arrives, and clears this while it does. So wait and read in one go.
+  let checked;
+  await expect.poll(async () => (checked = await tell.getAttribute("data-checked"))).toMatch(/=/);
+  return Object.fromEntries(checked.split(" ").map((x) => x.split("=")))[prop];
 }

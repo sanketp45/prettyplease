@@ -2,7 +2,7 @@
 
 **Make it pretty, please.** Click anything on your running website, change it in a panel that works like your design tool, and Claude Code writes the change into your code.
 
-![The Pretty Please panel changing the padding of one card](https://cdn.jsdelivr.net/npm/@sanketp45/prettyplease@0.5.4/screenshot.jpg)
+![The Pretty Please panel changing the padding of one card](https://cdn.jsdelivr.net/npm/@sanketp45/prettyplease@0.6.0/screenshot.jpg)
 
 It's for designers who can see that the padding is off, and don't want to hunt through files or write a paragraph to an AI to fix it. Pick the thing, nudge the number, press **Apply to code**.
 
@@ -40,8 +40,10 @@ Changed your mind? `npx @sanketp45/prettyplease remove` takes it all out again.
 | **Finish** | Corner radius, opacity and shadow |
 | **Anything else** | Type it: "make this heading shorter" |
 
-- **Your own sizes and colours come first.** Click a padding, gap or corner and you see the ones your project defines. The code gets the name, not a loose number.
-- **It tells you when something is off your system.** Type a corner radius of 4 when your project only has 6, 12 and 20, and it says so. You can still keep yours.
+- **Your own sizes and colours come first.** Click a padding, gap or corner and you see the ones your project defines, by name.
+- **Numbers follow your design system.** Type 16 when `space-md` is 16 and it's linked: the code gets the name, so when `space-md` changes later, this changes too. Want just the number? Press **Unlink**.
+- **It finds loose numbers already in your code.** Click something whose corner radius is a plain 12 that matches your token, and it tells you. Press **Link to token** to fix it.
+- **It tells you when something is off your system.** Type a corner radius of 4 when your project only has 6, 12 and 20, and it says so, with the nearest one. You can still keep yours.
 - **It shows what else is affected.** Change one card and the others like it are outlined on the page. Choose **Only this one** or **All 3**.
 
 ## Keys
@@ -71,6 +73,7 @@ On Windows and Linux, use **Ctrl** instead of **⌘**.
 - This is an early version, tested on a Mac with Chrome. Windows, other browsers, and pnpm, yarn and bun haven't been tested yet.
 - A change can apply to phones and desktop together. If you only want one, say so in the text box: "only on desktop".
 - It checks your design system by reading the CSS variables on the page, such as `--radius-small`. If your project has none, nothing is flagged.
+- It only calls a number loose when it can find it in your CSS or JSX. Numbers written in Sass, Less or CSS-in-JS aren't flagged, because they may come from a variable there.
 - It outlines what's affected on the page you're looking at. If the same component is used on other pages, those can change too.
 - Undo is forgotten when you restart the site, so commit your work before a long session.
 - It doesn't work with Astro, SvelteKit, Remix, React Router's framework mode or TanStack Start yet.
